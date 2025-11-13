@@ -8,13 +8,28 @@ pipeline {
         // Python模块路径
         PYTHONPATH = "/workspace/script"
     }
-    
+
+    /* 仅 Multibranch Pipeline 有效：第一次扫描后才会注册触发器 */
+    triggers {
+        GenericTrigger(
+            genericVariables: [
+                [key: 'ref', value: '$.ref']
+            ],
+            printContributedVariables: true,
+            printPostContent:   true,
+            regexpFilterText:   '$ref',
+            regexpFilterExpression: "refs/heads/${env.BRANCH_NAME}",
+            token: 'msf'
+        )
+    }
+
     stages {
         stage('Checkout') {
             agent any  // Checkout阶段在Jenkins节点上执行即可
             steps {
                 echo '=========================================='
                 echo '开始检出代码...'
+                echo "当前构建的分支是: ${env.BRANCH_NAME}"
                 echo '=========================================='
                 checkout scm
             }
