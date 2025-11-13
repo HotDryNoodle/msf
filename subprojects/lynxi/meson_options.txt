@@ -1,0 +1,3 @@
+option('lynxi_root', type: 'string', value: '', description: 'Root directory for Lynxi')
+
+option('lyndeps_install_path', type: 'string', value: '', description: 'Where to install Lynxi deps')

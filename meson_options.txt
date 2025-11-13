@@ -1,0 +1,46 @@
+# ===== 基础构建选项 =====
+
+
+# ===== 插件管理选项 =====
+option('plugins_install_dir', type: 'string', value: 'auto', 
+       description: '插件安装目录（auto=自动检测平台）')
+
+option('enable_all_plugins', type: 'boolean', value: true, 
+       description: '启用所有插件构建')
+
+option('enable_src', type: 'boolean', value: true, 
+       description: '启用数据源插件')
+
+option('enable_filter', type: 'boolean', value: true, 
+       description: '启用滤波器插件')
+
+option('enable_sink', type: 'boolean', value: false, 
+       description: '启用输出插件')
+
+# ===== 依赖选项 =====
+option('enable_opencv', type: 'boolean', value: false, 
+       description: '启用OpenCV依赖（用于计算机视觉功能）')
+
+option('enable_libtorch', type: 'boolean', value: false, 
+       description: '启用LibTorch依赖（用于深度学习推理）')
+
+option('enable_lynxi', type: 'boolean', value: false, 
+       description: '启用Lynxi依赖（交叉编译时）')
+
+# ===== 开发选项 =====
+option('enable_tests', type: 'boolean', value: false, 
+       description: '启用测试构建')
+
+option('enable_docs', type: 'boolean', value: false, 
+       description: '启用文档生成')
+
+option('enable_packaging', type: 'boolean', value: false, 
+       description: '启用打包支持')
+
+# ===== 优化选项 =====
+option('optimization_level', type: 'combo',
+       choices: ['0', '1', '2', '3'], value: '2',
+       description: '优化等级')
+
+option('link_time_optimization', type: 'boolean', value: false,
+       description: '启用链接时优化(LTO)')

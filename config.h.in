@@ -1,0 +1,34 @@
+#ifndef MSF_CONFIG_H
+#define MSF_CONFIG_H
+
+/* 版本信息 */
+#define MSF_VERSION_MAJOR @MSF_VERSION_MAJOR@
+#define MSF_VERSION_MINOR @MSF_VERSION_MINOR@  
+#define MSF_VERSION_PATCH @MSF_VERSION_PATCH@
+#define MSF_VERSION_STRING @MSF_VERSION_STRING@
+
+/* 项目信息 */
+#define PROJECT_NAME @PROJECT_NAME@
+#define BUILD_TIMESTAMP @BUILD_TIMESTAMP@
+
+/* 平台信息 */
+#define TARGET_SYSTEM @TARGET_SYSTEM@
+#define TARGET_ARCH @TARGET_ARCH@
+#mesondefine IS_CROSS_BUILD
+
+/* 安装路径 */
+#define PLUGINS_INSTALL_DIR @PLUGINS_INSTALL_DIR@
+
+/* 功能特性 */
+#mesondefine HAVE_GSTREAMER
+#mesondefine HAVE_LYNXI
+#mesondefine HAVE_OPENCV
+#mesondefine HAVE_LIBTORCH
+#mesondefine MPS_SUPPORT
+
+/* 模块启用状态 */
+#mesondefine ENABLE_SRC_PLUGIN
+#mesondefine ENABLE_FILTER_PLUGIN  
+#mesondefine ENABLE_SINK_PLUGIN
+
+#endif /* MSF_CONFIG_H */

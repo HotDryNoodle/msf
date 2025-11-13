@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>MSF 文档</title>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+  <meta name="description" content="MSF（MediaStream Forge）遥感影像处理框架技术文档">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  
+  <!-- Docsify Theme -->
+  <link rel="stylesheet" href="assets/css/docsify-vue.css">
+  
+  <!-- Prism 代码高亮主题 (Dracula - 紫色主题) -->
+  <link rel="stylesheet" href="assets/css/prism-dracula.css">
+  
+  <!-- Custom CSS -->
+  <style>
+    :root {
+      --theme-color: #2c3e50;
+      --theme-color-dark: #1a252f;
+    }
+    
+    /* 行内代码样式（非代码块） */
+    .markdown-section p code,
+    .markdown-section li code,
+    .markdown-section table code,
+    .markdown-section h1 code,
+    .markdown-section h2 code,
+    .markdown-section h3 code,
+    .markdown-section h4 code {
+      background-color: #f8f8f8 !important;
+      color: #e96900 !important;
+      border-radius: 3px;
+      padding: 3px 6px;
+      font-size: 0.9em;
+      font-family: 'Roboto Mono', Monaco, courier, monospace;
+    }
+    
+    /* 代码块容器美化 */
+    .markdown-section pre {
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      margin: 1.5em 0;
+      overflow: hidden;
+    }
+    
+    /* 确保代码块使用 Prism 主题 */
+    .markdown-section pre[data-lang] {
+      background: #282a36 !important;
+    }
+    
+    .markdown-section pre > code {
+      background: #252734 !important;
+      color: #f8f8f2 !important;
+      font-size: 0.9em;
+      line-height: 1.6;
+      padding: 1.2em 1.4em !important;
+      font-family: 'Roboto Mono', Monaco, courier, monospace;
+    }
+    
+    /* 代码复制按钮样式 */
+    .docsify-copy-code-button {
+      background: #6272a4 !important;
+      color: #f8f8f2 !important;
+      font-size: 12px !important;
+      border-radius: 4px;
+    }
+    
+    .docsify-copy-code-button:hover {
+      background: #bd93f9 !important;
+    }
+    
+    .sidebar {
+      background-color: #f8f9fa;
+    }
+    
+    .sidebar-nav > ul > li > a {
+      font-weight: 600;
+    }
+    
+    /* Token 样式 - Dracula 配色 */
+    .token.comment,
+    .token.prolog,
+    .token.doctype,
+    .token.cdata {
+      color: #6272a4 !important;
+    }
+    
+    .token.punctuation {
+      color: #f8f8f2 !important;
+    }
+    
+    .token.property,
+    .token.tag,
+    .token.boolean,
+    .token.number,
+    .token.constant,
+    .token.symbol,
+    .token.deleted {
+      color: #bd93f9 !important;
+    }
+    
+    .token.selector,
+    .token.attr-name,
+    .token.string,
+    .token.char,
+    .token.builtin,
+    .token.inserted {
+      color: #f1fa8c !important;
+    }
+    
+    .token.operator,
+    .token.entity,
+    .token.url,
+    .language-css .token.string,
+    .style .token.string {
+      color: #ff79c6 !important;
+    }
+    
+    .token.atrule,
+    .token.attr-value,
+    .token.keyword {
+      color: #ff79c6 !important;
+    }
+    
+    .token.function,
+    .token.class-name {
+      color: #50fa7b !important;
+    }
+    
+    .token.regex,
+    .token.important,
+    .token.variable {
+      color: #ffb86c !important;
+    }
+    
+    .token.namespace {
+      color: #ff79c6 !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">加载中...</div>
+  <script>
+    window.$docsify = {
+      name: 'MSF 框架',
+      repo: '',
+      loadSidebar: true,
+      loadNavbar: true,
+      subMaxLevel: 3,
+      auto2top: true,
+      
+      // 搜索配置
+      search: {
+        maxAge: 86400000,
+        paths: 'auto',
+        placeholder: '搜索文档',
+        noData: '没有找到结果',
+        depth: 6,
+        hideOtherSidebarContent: false,
+      },
+      
+      // 代码复制
+      copyCode: {
+        buttonText: '复制',
+        errorText: '错误',
+        successText: '已复制'
+      },
+      
+      // 分页
+      pagination: {
+        previousText: '上一页',
+        nextText: '下一页',
+        crossChapter: true,
+        crossChapterText: true,
+      },
+      
+      // PlantUML 配置
+      plantuml: {
+        skin: 'default',
+        serverPath: 'http://127.0.0.1:8000/svg/',
+      },
+      
+      // 字数统计
+      count: {
+        countable: true,
+        fontsize: '0.9em',
+        color: 'rgb(90,90,90)',
+        language: 'chinese'
+      },
+      
+      // 图片缩放
+      zoomImage: {
+        background: 'rgba(0,0,0,0.8)'
+      },
+    }
+  </script>
+  
+  <!-- Docsify 核心 -->
+  <script src="assets/js/docsify.min.js"></script>
+  
+  <!-- 搜索插件 -->
+  <script src="assets/js/search.min.js"></script>
+  
+  <!-- Prism 代码高亮 - 按依赖顺序加载 -->
+  <script src="assets/js/prism-clike.min.js"></script>
+  <script src="assets/js/prism-c.min.js"></script>
+  <script src="assets/js/prism-cpp.min.js"></script>
+  <script src="assets/js/prism-bash.min.js"></script>
+  <script src="assets/js/prism-python.min.js"></script>
+  <script src="assets/js/prism-ini.min.js"></script>
+  <script src="assets/js/prism-makefile.min.js"></script>
+  
+  <!-- PlantUML 渲染 -->
+  <script src="assets/js/docsify-plantuml.min.js"></script>
+  
+  <!-- 复制代码 -->
+  <script src="assets/js/docsify-copy-code.min.js"></script>
+  
+  <!-- 分页 -->
+  <script src="assets/js/docsify-pagination.min.js"></script>
+  
+  <!-- 图片缩放 -->
+  <script src="assets/js/zoom-image.min.js"></script>
+</body>
+</html>

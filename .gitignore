@@ -1,0 +1,96 @@
+# Meson构建系统生成的文件
+builddir/
+build/
+_build/
+.builddir/
+
+docs_temp/
+# 编译生成的文件
+*.o
+*.obj
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+*.exe
+*.out
+*.app
+
+# Meson生成的文件
+meson-private/
+meson-logs/
+meson-info/
+build.ninja
+compile_commands.json
+meson-vscode.env
+meson.lock
+
+# 编译器和IDE生成的文件
+.vscode/
+.cursor/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# 调试文件
+*.pdb
+*.ilk
+*.map
+*.dSYM/
+core.*
+
+# 临时文件
+*.tmp
+*.temp
+*.log
+*.bak
+
+# 包管理器和依赖
+node_modules/
+.npm/
+*.tgz
+
+# 测试生成的文件
+test-results/
+coverage/
+*.gcda
+*.gcno
+*.gcov
+
+# 文档生成
+docs/_build/
+docs/html/
+docs/latex/
+
+# 系统文件
+.directory
+.fuse_hidden*
+
+# 自定义忽略
+# 如果有特定的本地配置文件或测试数据不想提交，可以在这里添加
+wipe/
+data/
+!data/READE.md
+tests/**/*.mp4
+
+# 三方依赖
+subprojects/*
+!subprojects/packagefiles/
+!subprojects/*.wrap
+!subprojects/gstreamer
+!subprojects/lynxi
+!subprojects/opencv
+
+
+# 预构建的插件（如果这些是构建生成的）
+MSF_PLUGINS/linux-aarch64/
+MSF_PLUGINS/linux-x86_64/
+MSF_PLUGINS/darwin-aarch64/
+MSF_PLUGINS/win-x86_64/
+# 本地配置文件（如果有的话）
+local.conf
+.env
+.env.local
