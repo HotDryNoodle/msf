@@ -24,8 +24,8 @@ endif
 # ===== 库路径配置 =====
 lynxi_root = get_option('lynxi_root')
 
-sdk_deps_dir = lynxi_root / 'lib'
-sdk_inc_dir = lynxi_root / 'include'
+sdk_deps_dir = lynxi_root / 'lib/lynxi'
+sdk_inc_dir = lynxi_root / 'include/lynxi'
 
 # ===== SDK依赖库查找 =====
 cpp = meson.get_compiler('cpp')

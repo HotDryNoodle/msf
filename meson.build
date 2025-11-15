@@ -4,7 +4,7 @@ project(
     version: '1.0.0',
     license: 'MIT',
     meson_version: '>= 1.6.0',
-    default_options: ['warning_level=1', 'c_std=c99', 'cpp_std=c++17'],
+    default_options: ['warning_level=2', 'c_std=c99', 'cpp_std=c++17'],
 )
 #warning_level |   描述        |	对于 GCC/Clang (近似等价)   |	 对于 MSVC (近似等价)
 #   0	       | 关闭所有警告   |	[] (无额外警告标志)	         |          [/W0]
@@ -16,14 +16,26 @@ project(
 # ===== 全局配置对象 =====
 # 获取当前时间戳的命令（适用于 Unix-like 系统）
 
-timestamp_cmd = run_command('date', '+%Y-%m-%dT%H:%M:%S%z', check: false)
+# 查找可用的 Python 解释器
+python = find_program('python3', 'python', required: false)
+if python.found()
+  timestamp_cmd = run_command(
+    python,
+    '-c',
+    'from datetime import datetime; print(datetime.now().strftime("%Y-%m-%dT%H:%M:%S%z"))',
+    check: false
+  )
+else
+  # 回退方案：使用系统命令或其他方法
+  timestamp_cmd = disabler()
+endif
+
 if timestamp_cmd.returncode() == 0
   build_timestamp = timestamp_cmd.stdout().strip()
 else
   # 如果命令执行失败，使用一个回退值（例如构建开始的近似时间）
   build_timestamp = 'unknown'
 endif
-# 现在你可以使用 build_timestamp 变量了
 message('构建时间戳: ' + build_timestamp)
 
 project_config = configuration_data(

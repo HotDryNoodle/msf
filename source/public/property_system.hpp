@@ -11,6 +11,7 @@
 #define __MSF_PROPERTY_SYSTEM_HPP__
 
 #include <string>
+#include <optional>
 #include <vector>
 #include <functional>
 #include <type_traits>

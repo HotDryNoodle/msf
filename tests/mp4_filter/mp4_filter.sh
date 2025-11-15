@@ -66,6 +66,8 @@ print_status "Environment variables set:"
 export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 
+export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
+
 # =================================自定义部分
 FILTER_ELEM="imagefiltertest"
 export GST_DEBUG="*:WARNING,$FILTER_ELEM:4"

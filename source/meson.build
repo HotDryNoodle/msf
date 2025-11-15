@@ -12,10 +12,7 @@ common_c_args = [
     '-DHAVE_CONFIG_H'
 ]
 
-common_cpp_args = common_c_args + [
-    '-Wall', 
-    '-Wextra'
-]
+common_cpp_args = common_c_args
 
 # ===== 模块构建策略 =====
 build_order = []

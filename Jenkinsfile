@@ -38,9 +38,9 @@ pipeline {
         stage('Build') {
             agent {
                 docker {
-                    image 'msf-cross-aarch64:1.0'
+                    image 'oe-toolchain:1.2'
                     args '-u root ' +
-                         '-v /home/lx/hotdrynoodle/docker-server/cross-deps/msf:/opt/cross-deps:ro'
+                         '-v /home/lx/hotdrynoodle/docker-server/cross-deps/msf-euler:/opt/cross-deps:ro'
                 }
             }
             steps {
@@ -51,15 +51,13 @@ pipeline {
                 sh '''#!/bin/bash
                     # 检查交叉编译环境
                     echo "交叉编译器信息:"
-                    aarch64-linux-gnu-gcc --version | head -n 1 || true
+                    aarch64-openeuler-linux-gnu-gcc --version | head -n 1 || true
                     echo "Meson版本:"
                     meson --version || true
                     echo "Ninja版本:"
                     ninja --version || true
-                    # 手动执行
-                    /usr/local/bin/docker-entrypoint.sh   # 手动执行
                     # 清理旧的构建目录
-                    #rm -rf builddir
+                    rm -rf builddir
                     
                     # 配置Meson交叉编译构建
                     # meson setup build --cross-file ../config/docker-cross-aarch64.ini --prefix=/workspace

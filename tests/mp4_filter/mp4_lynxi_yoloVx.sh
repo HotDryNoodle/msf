@@ -66,7 +66,7 @@ print_status "Environment variables set:"
 export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 
-export LD_LIBRARY_PATH=/home/zynq/app/gst/MSF_PLUGINS/linux-aarch64:/opt/opencv/:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
 
 # =================================自定义部分
 FILTER_ELEM="yolovXdetection"

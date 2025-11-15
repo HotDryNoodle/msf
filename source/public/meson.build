@@ -14,7 +14,7 @@ public_headers = [
 msf_public_lib = static_library('msfpublic',
   public_sources,
   c_args : ['-DPACKAGE="MSF"', '-DVERSION="1.0"'],
-  cpp_args : ['-std=c++17', '-DPACKAGE="MSF"', '-DVERSION="1.0"'],
+  cpp_args : ['-DPACKAGE="MSF"', '-DVERSION="1.0"'],
   include_directories : include_directories('.'),
   dependencies : [
         msf_dependencies['gst_dep'], 
