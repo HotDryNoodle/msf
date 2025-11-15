@@ -75,10 +75,78 @@ pipeline {
             }
             post {
                 success {
+                    // stash编译产物供后续阶段使用
+                    stash includes: 'MSF_PLUGINS/linux-aarch64/**/*, test/**/*', name: 'build-artifacts'
                     // 归档编译产物供下载
                     archiveArtifacts artifacts: 'MSF_PLUGINS/linux-aarch64/**/*', 
                                      fingerprint: true,
                                      allowEmptyArchive: false
+                }
+            }
+        }
+        stage('Test') {
+            // 上面补充的测试阶段代码
+            agent {
+                docker {
+                    image 'openeuler/openeuler:22.03-lts'
+                    args  '-v /home/lx/hotdrynoodle/docker-server/cross-deps/msf-euler:/opt/cross-deps:ro ' + 
+                          '-v /home/lx/hotdrynoodle/docker-server/deploy-aarch64/msf/data:${WORKSPACE}/data:ro '
+                }
+            }
+            steps {
+                echo '=========================================='
+                echo '开始执行测试...'
+                echo '=========================================='
+                
+                // 恢复编译产物
+                unstash 'build-artifacts'
+                
+                sh '''#!/bin/bash
+                    set -e
+
+                    # 添加运行库路径 /opt/cross-deps/lib
+                    export LD_LIBRARY_PATH="/opt/cross-deps/lib:$LD_LIBRARY_PATH"
+
+                    # 添加PATH /opt/cross-deps/bin
+                    export PATH="/opt/cross-deps/bin:$PATH"
+
+                    # 创建软链接
+                    if [ ! -f /lib64/ld-linux-aarch64.so.1 ]; then
+                        ln -s /lib/ld-linux-aarch64.so.1 /lib64/ld-linux-aarch64.so.1
+                        echo "创建软链接: /lib64/ld-linux-aarch64.so.1 -> /lib/ld-linux-aarch64.so.1"
+                    else
+                        echo "软链接已存在: /lib64/ld-linux-aarch64.so.1"
+                    fi
+
+                    # 检查编译产物是否存在
+                    if [ ! -d "MSF_PLUGINS/linux-aarch64" ]; then
+                        echo "错误：未找到编译产物目录"
+                        exit 1
+                    fi
+                    
+                    # 进入目标目录
+                    cd tests/mp4_filter
+
+                    # 运行测试程序
+                    echo "运行测试程序: ./mp4_filter.sh"
+                    ./mp4_filter.sh
+                    
+                    if [ $? -eq 0 ]; then
+                        echo "✓ 测试程序 mp4_filter.sh 执行成功"
+                    else
+                        echo "✗ 测试程序 mp4_filter.sh 执行失败"
+                        exit 1
+                    fi
+                    
+                    echo "测试执行完成！"
+                    '''
+            }
+            post {
+                success {
+                    // 测试通过后，把“最终”产物收走
+                    archiveArtifacts artifacts: 'tests/mp4_filter/*.mp4',
+                                fingerprint: true,
+                                allowEmptyArchive: false
                 }
             }
         }
