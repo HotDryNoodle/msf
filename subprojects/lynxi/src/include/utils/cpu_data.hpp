@@ -86,7 +86,7 @@ public:
     template <typename DType = uint8_t>
     DType *pointer(size_t batch_index = 0, size_t index = 0) const {
         index = index * sizeof(DType);
-        if (batch_index < 0 || batch_index >= batch || index >= size_per_batch) {
+        if (batch_index >= batch || index >= size_per_batch) {
             throw std::out_of_range("batch index or index out of range");
         }
         return (DType *)(p.get() + offset + batch_index * size_per_batch + index);

@@ -534,7 +534,7 @@ bool YolovXProcessor::InitLyn() {
     // 创建上下文，在新建的线程调用api接口前需要设置上下文
     Environment::GetInstance()->createContext(
         deviceId_,
-        [chipId = deviceId_, &init_res](lynStream_t, ErrorMsg&& msg) {
+        [chipId = deviceId_, &init_res](lynStream_t, ErrorMsg&& ) {
             // std::cout << "stream error: " << msg.err_msg << " "
             //         << msg.err_module << " " << msg.err_code << " "
             //         << msg.err_function << endl;

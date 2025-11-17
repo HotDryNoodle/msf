@@ -21,7 +21,7 @@ if [[ -z $safe_desc ]]; then
   safe_desc=$issue
 fi
 
-branch="feature/${issue}-${safe_desc}"
+branch="feature/#${issue}-${safe_desc}"
 
 # 本地是否已存在
 if git show-ref --quiet "refs/heads/$branch"; then

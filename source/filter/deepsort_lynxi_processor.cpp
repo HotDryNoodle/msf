@@ -672,13 +672,13 @@ PropertyDefinitions DeepsortProcessor::GetPropertyDefinitions() const {
     
     // Detection model path property
     PropertyDefinition detect_model_def(DETECT_MODEL_PATH_KEY, PROPERTY_TYPE_STRING,
-                                       PropertyValue("data/yolov8n_mps.torchscript"),
+                                       PropertyValue("data/Net_V8_ONNX"),
                                        "Path to YOLOv8 detection model");
     definitions.emplace_back(detect_model_def);
     
     // Feature model path property
     PropertyDefinition feature_model_def(FEATURE_MODEL_PATH_KEY, PROPERTY_TYPE_STRING,
-                                        PropertyValue("data/osnet_reid.torchscript"),
+                                        PropertyValue("data/Net_REID"),
                                         "Path to ReID feature extraction model");
     definitions.emplace_back(feature_model_def);
     

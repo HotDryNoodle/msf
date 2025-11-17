@@ -64,6 +64,16 @@ public:
         , detail(detail) {
         String();
     }
+    Error& operator=(const Error& e) noexcept {
+        if (this != &e) {
+            err = e.err;
+            file = e.file;
+            line = e.line;
+            detail = e.detail;
+            s = e.s;
+        }
+        return *this;
+    }
     Error(const Error &e) noexcept {
         *this = e;
     };
