@@ -14,7 +14,7 @@ option('enable_src', type: 'boolean', value: true,
 option('enable_filter', type: 'boolean', value: true, 
        description: '启用滤波器插件')
 
-option('enable_sink', type: 'boolean', value: false, 
+option('enable_sink', type: 'boolean', value: true, 
        description: '启用输出插件')
 
 # ===== 依赖选项 =====

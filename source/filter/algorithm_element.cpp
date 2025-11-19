@@ -387,16 +387,8 @@ GstFlowReturn AlgorithmElementImpl::transform_frame(GstVideoFrame* in_frame,
     processed_frames_++;
     processing_time_avg_ = processing_time_total_ / processed_frames_;
     
-    // Update metadata if enabled
-    if (result == GST_FLOW_OK && add_metadata_) {
-        RsImageMeta meta = create_metadata_from_frame(out_frame);
-        processor_->UpdateMeta(meta);
-        
-        // TODO：
-        // Note: In a real implementation, you would attach this metadata
-        // to the GstBuffer using gst_buffer_add_rs_image_meta()
-
-    }
+    // Note: Meta 管理已迁移到 MetaFactory
+    // Processor 在 ProcessFrame 中直接使用 MetaFactory::AddMetaToBuffer
     
     GST_DEBUG("Processed frame %llu in %llu us",
               static_cast<unsigned long long>(processed_frames_),
@@ -434,19 +426,6 @@ void AlgorithmElementImpl::reset_statistics() {
     processed_frames_ = 0;
     processing_time_total_ = 0;
     processing_time_avg_ = 0;
-}
-
-RsImageMeta AlgorithmElementImpl::create_metadata_from_frame(GstVideoFrame* frame) {
-    RsImageMeta meta;
-    
-    meta.width = GST_VIDEO_FRAME_WIDTH(frame);
-    meta.height = GST_VIDEO_FRAME_HEIGHT(frame);
-    meta.format = GST_VIDEO_FRAME_FORMAT(frame);
-    meta.band_count = GST_VIDEO_FRAME_N_PLANES(frame);
-    meta.pixel_depth = GST_VIDEO_FRAME_COMP_DEPTH(frame, 0);
-    meta.acquisition_time = gst_util_get_timestamp();
-    
-    return meta;
 }
 
 AlgorithmElementImpl* GetAlgorithmElementImpl(void* element){

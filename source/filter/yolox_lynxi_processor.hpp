@@ -101,8 +101,6 @@ class YolovXProcessor : public IAlgorithmProcessor {
 
     // IAlgorithmProcessor interface implementation
     GstFlowReturn ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) override;
-    void UpdateMeta(RsImageMeta& meta) override;
-    // bool ConfigureAlgorithm(GHashTable* params) override;
     bool SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) override;
     
     // Property management methods (New property system)

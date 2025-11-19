@@ -16,6 +16,15 @@
 
 G_BEGIN_DECLS
 
+// /* MSF Generic Meta Structure - 统一的 meta 容器 */
+// typedef struct _MsfGenericMeta MsfGenericMeta;
+
+// struct _MsfGenericMeta {
+//     GstMeta meta;           /* GStreamer 标准 meta 头（必须是第一个字段） */
+//     gpointer data;          /* 序列化后的数据指针 */
+//     gsize data_size;        /* 数据大小 */
+// };
+
 /* MSF Base Meta Structure */
 typedef struct _MsfBaseMeta MsfBaseMeta;
 typedef struct _MsfBaseMetaClass MsfBaseMetaClass;

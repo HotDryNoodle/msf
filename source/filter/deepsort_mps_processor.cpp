@@ -126,6 +126,35 @@ GstFlowReturn DeepsortProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoF
             DrawTrackingResults(processed_image, tracks);
         }
         
+        // 6. Create and add TrackingMeta to output buffer
+        if (!tracks.empty()) {
+            TrackingMetaImpl tracking_meta;
+            tracking_meta.tracked_count = tracks.size();
+            tracking_meta.tracks.reserve(tracks.size());
+            
+            for (const auto& track : tracks) {
+                TrackingObject obj(
+                    track.track_id,
+                    track.bbox.x,
+                    track.bbox.y,
+                    track.bbox.width,
+                    track.bbox.height,
+                    track.confidence,
+                    track.class_id,
+                    track.class_name.c_str()
+                );
+                tracking_meta.tracks.push_back(obj);
+            }
+            
+            // Add meta to output buffer
+            bool success = MetaFactory::AddMetaToBuffer<TrackingMetaImpl>(out_frame.buffer, tracking_meta);
+            if (!success) {
+                GST_WARNING("Failed to add tracking meta to buffer");
+            } else {
+                GST_DEBUG("Added tracking meta with %zu objects to buffer", tracks.size());
+            }
+        }
+        
     } catch (const std::exception& e) {
         // Handle MPS device fallback
         if (device_.type() == at::kMPS && 
@@ -143,23 +172,6 @@ GstFlowReturn DeepsortProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoF
     }
     
     return GST_FLOW_OK;
-}
-
-void DeepsortProcessor::UpdateMeta(RsImageMeta& meta) {
-    // Update basic metadata
-    meta.width = GST_VIDEO_INFO_WIDTH(&output_info_);
-    meta.height = GST_VIDEO_INFO_HEIGHT(&output_info_);
-    meta.format = GST_VIDEO_INFO_FORMAT(&output_info_);
-    meta.acquisition_time = gst_util_get_timestamp();
-    
-    // Add algorithm-specific metadata
-    meta.sensor_name = "DeepSortTracking";
-    meta.pixel_depth = (GST_VIDEO_INFO_FORMAT(&output_info_) == GST_VIDEO_FORMAT_GRAY16_LE) ? 16 : 8;
-    meta.band_count = GST_VIDEO_INFO_N_COMPONENTS(&output_info_);
-    
-    GST_DEBUG("Updated metadata for DeepSort processor, frame %llu, objects tracked: %llu",
-              static_cast<unsigned long long>(processed_frames_),
-              static_cast<unsigned long long>(tracked_objects_));
 }
 
 bool DeepsortProcessor::SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) {

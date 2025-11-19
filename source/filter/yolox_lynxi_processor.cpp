@@ -408,8 +408,6 @@ GstFlowReturn YolovXProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
     return GST_FLOW_OK;
 }
 
-void YolovXProcessor::UpdateMeta(RsImageMeta& meta) {}
-
 bool YolovXProcessor::SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) {
     // Copy input/output info
     input_info_  = in_info;

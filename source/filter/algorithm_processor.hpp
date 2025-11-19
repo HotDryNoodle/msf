@@ -27,33 +27,6 @@ extern "C" {
 
 namespace msf {
 
-// RS Image Metadata structure
-class RsImageMeta {
-public:
-    std::array<double, 6> geo_transform{};
-    std::string projection;
-    std::string coordinate_system;
-    uint32_t width = 0;
-    uint32_t height = 0;
-    uint32_t band_count = 0;
-    uint32_t pixel_depth = 0;
-    GstVideoFormat format = GST_VIDEO_FORMAT_UNKNOWN;
-    std::string sensor_name;
-    std::string satellite_name;
-    GstClockTime acquisition_time = 0;
-    
-    RsImageMeta() = default;
-    virtual ~RsImageMeta() = default;
-    
-    // Copy constructor and assignment
-    RsImageMeta(const RsImageMeta&) = default;
-    RsImageMeta& operator=(const RsImageMeta&) = default;
-    
-    // Move constructor and assignment
-    RsImageMeta(RsImageMeta&&) = default;
-    RsImageMeta& operator=(RsImageMeta&&) = default;
-};
-
 // Abstract Algorithm Processor Interface
 class IAlgorithmProcessor {
 public:
@@ -61,9 +34,6 @@ public:
     
     // Core processing method
     virtual GstFlowReturn ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) = 0;
-    
-    // Metadata update method
-    virtual void UpdateMeta(RsImageMeta& meta) = 0;
     
     // Video info configuration method
     virtual bool SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) = 0;

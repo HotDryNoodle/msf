@@ -129,7 +129,6 @@ private:
     
     // Helper methods
     void reset_statistics();
-    RsImageMeta create_metadata_from_frame(GstVideoFrame* frame);
     
     // Static property cache
     static std::map<std::string, PropertyDefinitions> property_definitions_cache_;

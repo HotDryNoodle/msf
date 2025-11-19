@@ -83,7 +83,7 @@ subprojects/*
 !subprojects/gstreamer
 !subprojects/lynxi
 !subprojects/opencv
-
+!subprojects/libtorch
 
 # 预构建的插件（如果这些是构建生成的）
 MSF_PLUGINS/linux-aarch64/

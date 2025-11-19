@@ -25,6 +25,10 @@
 #include "tracker.h"
 #include "model.h"
 
+// MSF Meta system
+#include "tracking_meta_impl.hpp"
+#include "meta_factory.hpp"
+
 namespace msf {
 
 // Detection result structure (YOLOv8 output)
@@ -64,7 +68,6 @@ public:
     
     // IAlgorithmProcessor interface implementation
     GstFlowReturn ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) override;
-    void UpdateMeta(RsImageMeta& meta) override;
     bool SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) override;
     
     // Property management methods

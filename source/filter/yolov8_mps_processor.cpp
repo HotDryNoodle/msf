@@ -115,23 +115,6 @@ GstFlowReturn Yolov8Processor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
     return GST_FLOW_OK;
 }
 
-void Yolov8Processor::UpdateMeta(RsImageMeta& meta) {
-    // Update basic metadata
-    meta.width = GST_VIDEO_INFO_WIDTH(&output_info_);
-    meta.height = GST_VIDEO_INFO_HEIGHT(&output_info_);
-    meta.format = GST_VIDEO_INFO_FORMAT(&output_info_);
-    meta.acquisition_time = gst_util_get_timestamp();
-    
-    // Add algorithm-specific metadata
-    meta.sensor_name = "YOLOv8Detection";
-    meta.pixel_depth = (GST_VIDEO_INFO_FORMAT(&output_info_) == GST_VIDEO_FORMAT_GRAY16_LE) ? 16 : 8;
-    meta.band_count = GST_VIDEO_INFO_N_COMPONENTS(&output_info_);
-    
-    GST_DEBUG("Updated metadata for YOLOv8 processor, frame %llu, objects detected in session: %llu",
-              static_cast<unsigned long long>(processed_frames_),
-              static_cast<unsigned long long>(detected_objects_));
-}
-
 bool Yolov8Processor::SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) {
     // Copy input/output info
     input_info_ = in_info;

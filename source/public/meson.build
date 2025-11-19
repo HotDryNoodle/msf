@@ -1,17 +1,23 @@
 public_sources = [
   'msf_meta_base.c',
   'property_system.cpp',
-  'unit.cpp'
+  'unit.cpp',
+  'rs_image_meta_impl.cpp',
+  'tracking_meta_impl.cpp'
 ]
 
 public_headers = [
   'msf_meta_base.h',
   'property_system.hpp',
-  'unit.hpp'
+  'unit.hpp',
+  'msf_meta.hpp',
+  'meta_factory.hpp',
+  'rs_image_meta_impl.hpp',
+  'tracking_meta_impl.hpp'
 ]
 
-# Build as static library for internal use
-msf_public_lib = static_library('msfpublic',
+# Build as shared library (动态库) - 确保全局对象构造函数自动执行，完成 meta 类型注册
+msf_public_lib = shared_library('msfpublic',
   public_sources,
   c_args : ['-DPACKAGE="MSF"', '-DVERSION="1.0"'],
   cpp_args : ['-DPACKAGE="MSF"', '-DVERSION="1.0"'],
@@ -22,7 +28,9 @@ msf_public_lib = static_library('msfpublic',
         msf_dependencies['gst_video_dep'],
         msf_dependencies['opencv_dep']
     ],
-  install : false
+  install : true,
+  install_dir : join_paths(meson.project_source_root(), 
+                           project_config.get('PLUGINS_INSTALL_DIR').strip('"'))
 )
 
 # Dependency object for other modules

@@ -1,0 +1,7 @@
+# LibTorch Subproject Options
+
+option('torch_home', 
+       type: 'string', 
+       value: 'auto',
+       description: 'PyTorch installation directory (auto = /opt/homebrew/Cellar/pytorch/2.8.0_3)')
+
