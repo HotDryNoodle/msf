@@ -61,7 +61,7 @@ gst-launch-1.0 \
     filesrc location=data/test_fruit.mp4 ! \
     decodebin ! \
     videoconvert ! \
-    yolov8detection model-path=data/yolov8n_mps.torchscript ! \
+    Yolov8Detection model-path=data/yolov8n_mps.torchscript ! \
     videoconvert ! \
     x264enc ! \
     mp4mux ! \
@@ -75,7 +75,7 @@ GST_PLUGIN_PATH=./MSF_PLUGINS/darwin-arm64 \
 gst-launch-1.0 \
     avfvideosrc ! \
     videoconvert ! \
-    yolov8detection ! \
+    Yolov8Detection ! \
     videoconvert ! \
     autovideosink
 ```
@@ -100,7 +100,7 @@ gst-launch-1.0 \
     filesrc location=input.mp4 ! \
     decodebin ! \
     videoconvert ! \
-    yolov8detection \
+    Yolov8Detection \
         model-path=data/yolov8s.torchscript \
         input-size=1280 \
         confidence-threshold=0.6 \
@@ -142,7 +142,7 @@ input-size=1280
 use-mps=true
 
 # 检查是否使用 MPS
-export GST_DEBUG=yolov8detection:4
+export GST_DEBUG=Yolov8Detection:4
 # 查看日志中的 "Using MPS device" 或 "Using CPU device"
 ```
 
@@ -218,8 +218,8 @@ Warning: MPS not available, using CPU device
 ```bash
 gst-launch-1.0 \
     compositor name=mix ! videoconvert ! autovideosink \
-    filesrc location=video1.mp4 ! decodebin ! queue ! yolov8detection ! videoconvert ! mix. \
-    filesrc location=video2.mp4 ! decodebin ! queue ! yolov8detection ! videoconvert ! mix.
+    filesrc location=video1.mp4 ! decodebin ! queue ! Yolov8Detection ! videoconvert ! mix. \
+    filesrc location=video2.mp4 ! decodebin ! queue ! Yolov8Detection ! videoconvert ! mix.
 ```
 
 ## 相关示例

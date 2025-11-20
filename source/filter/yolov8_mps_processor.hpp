@@ -44,6 +44,8 @@ public:
     
     // IAlgorithmProcessor interface implementation
     GstFlowReturn ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) override;
+    bool SupportsInPlace() const override { return !draw_detections_; }
+    GstFlowReturn ProcessFrameIp(GstVideoFrame& frame) override;
     bool SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) override;
     
     // Property management methods (New property system)

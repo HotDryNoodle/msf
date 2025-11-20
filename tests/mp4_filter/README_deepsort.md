@@ -198,14 +198,14 @@ Warning: MPS not available, using CPU device
 ### Enable Debug Logs
 
 ```bash
-export GST_DEBUG="deepsorttracking:5"
+export GST_DEBUG="DeepSortTracking:5"
 ./mp4_deepsort.sh
 ```
 
 ### Check Element Properties
 
 ```bash
-gst-inspect-1.0 deepsorttracking
+gst-inspect-1.0 DeepSortTracking
 ```
 
 ## References

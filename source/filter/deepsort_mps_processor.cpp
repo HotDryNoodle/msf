@@ -16,7 +16,7 @@
 // Register GStreamer element with property support
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
                                             msf::DeepsortProcessor,
-                                            "deepsorttracking",
+                                            "DeepSortTracking",
                                             DeepsortTracking,
                                             deepsort_tracking,
                                             DEEPSORT_TRACKING,
@@ -165,6 +165,100 @@ GstFlowReturn DeepsortProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoF
             feature_module_.to(device_);
             models_initialized_ = false; // Reinitialize with CPU
             return ProcessFrame(in_frame, out_frame); // Retry with CPU
+        }
+        
+        GST_ERROR("DeepSort processing failed: %s", e.what());
+        return GST_FLOW_ERROR;
+    }
+    
+    return GST_FLOW_OK;
+}
+
+GstFlowReturn DeepsortProcessor::ProcessFrameIp(GstVideoFrame& frame) {
+    // Initialize models on first frame
+    if (!models_initialized_) {
+        if (!InitializeModels()) {
+            GST_ERROR("Failed to initialize models");
+            return GST_FLOW_ERROR;
+        }
+        models_initialized_ = true;
+    }
+    
+    // Get frame information
+    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
+    int width = GST_VIDEO_FRAME_WIDTH(&frame);
+    int height = GST_VIDEO_FRAME_HEIGHT(&frame);
+    
+    GST_DEBUG("Processing frame in-place: %dx%d, format=%s", 
+              width, height, gst_video_format_to_string(format));
+    
+    try {
+        // 1. Convert GstVideoFrame to OpenCV Mat (read-only, no modification needed)
+        cv::Mat input_image = util::ConvertGstFrameToMat(frame);
+        
+        // 2. Stage 1: YOLOv8 Object Detection
+        std::vector<Detection> detections = RunDetection(input_image);
+        
+        GST_DEBUG("Detected %zu objects", detections.size());
+        
+        // 3. Stage 2: Feature Extraction and Conversion
+        DETECTIONS deepsort_detections = ExtractFeaturesAndConvert(input_image, detections);
+        
+        // 4. Stage 3: DeepSort Tracking
+        std::vector<TrackingResult> tracks = RunTracking(deepsort_detections);
+        
+        GST_DEBUG("Tracking %zu objects", tracks.size());
+        
+        // Update statistics
+        processed_frames_++;
+        tracked_objects_ += tracks.size();
+        
+        // Draw tracks if enabled (drawing only adds lines, doesn't change image size)
+        if (draw_tracks_ && !tracks.empty()) {
+            DrawTrackingResults(input_image, tracks);
+        }
+        
+        // The frame buffer already contains the original image data
+        
+        // 5. Create and add TrackingMeta to buffer
+        if (!tracks.empty()) {
+            TrackingMetaImpl tracking_meta;
+            tracking_meta.tracked_count = tracks.size();
+            tracking_meta.tracks.reserve(tracks.size());
+            
+            for (const auto& track : tracks) {
+                TrackingObject obj(
+                    track.track_id,
+                    track.bbox.x,
+                    track.bbox.y,
+                    track.bbox.width,
+                    track.bbox.height,
+                    track.confidence,
+                    track.class_id,
+                    track.class_name.c_str()
+                );
+                tracking_meta.tracks.push_back(obj);
+            }
+            
+            // Add meta to buffer (in-place mode, buffer is the same)
+            bool success = MetaFactory::AddMetaToBuffer<TrackingMetaImpl>(frame.buffer, tracking_meta);
+            if (!success) {
+                GST_WARNING("Failed to add tracking meta to buffer");
+            } else {
+                GST_DEBUG("Added tracking meta with %zu objects to buffer", tracks.size());
+            }
+        }
+        
+    } catch (const std::exception& e) {
+        // Handle MPS device fallback
+        if (device_.type() == at::kMPS && 
+            std::string(e.what()).find("mps") != std::string::npos) {
+            GST_WARNING("MPS device error, falling back to CPU: %s", e.what());
+            device_ = at::Device(at::kCPU);
+            detect_module_.to(device_);
+            feature_module_.to(device_);
+            models_initialized_ = false; // Reinitialize with CPU
+            return ProcessFrameIp(frame); // Retry with CPU
         }
         
         GST_ERROR("DeepSort processing failed: %s", e.what());

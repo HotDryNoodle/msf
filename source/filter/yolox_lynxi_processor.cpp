@@ -32,7 +32,7 @@ const int32_t MODEL_NUM                   = 1;
 // 使用增强版宏生成专属 GStreamer 元素类型和属性支持
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
     msf::YolovXProcessor,
-    "yolovXdetection",                                  // 算法类型名
+    "YoloxDetection",                                   // 算法类型名
     YolovXDetection,                                    // GStreamer元素类名
     yolovX_detection,                                   // 小写元素名
     YOLOVX_DETECTION,                                   // 大写元素名

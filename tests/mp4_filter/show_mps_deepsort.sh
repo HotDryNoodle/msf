@@ -68,7 +68,7 @@ export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 
 # ================================= Custom part
-FILTER_ELEM="deepsorttracking"
+FILTER_ELEM="DeepSortTracking"
 export GST_DEBUG="*:WARNING,$FILTER_ELEM:4"
 print_status "  GST_DEBUG: $GST_DEBUG"
 

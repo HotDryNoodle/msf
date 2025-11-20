@@ -83,7 +83,7 @@ which aarch64-linux-gnu-gcc
 
 **问题：**
 ```
-WARNING: erroneous pipeline: no element "yolov8detection"
+WARNING: erroneous pipeline: no element "Yolov8Detection"
 ```
 
 **解决方法：**
@@ -99,7 +99,7 @@ export GST_PLUGIN_PATH=$PWD/MSF_PLUGINS/darwin-arm64
 rm -rf ~/.cache/gstreamer-1.0/
 
 # 4. 重新扫描
-gst-inspect-1.0 yolov8detection
+gst-inspect-1.0 Yolov8Detection
 ```
 
 ### Q: 模型文件找不到
@@ -138,7 +138,7 @@ gst-launch-1.0 \
     filesrc location=input.mp4 ! \
     decodebin ! \
     videoconvert ! \  # 确保格式转换
-    yolov8detection ! \
+    Yolov8Detection ! \
     videoconvert ! \  # 再次转换以适应输出
     autovideosink
 ```
@@ -170,7 +170,7 @@ gst-launch-1.0 \
 
 1. **降低输入分辨率**：
 ```bash
-yolov8detection input-size=416  # 默认640
+Yolov8Detection input-size=416  # 默认640
 ```
 
 2. **使用更小的模型**：
@@ -183,7 +183,7 @@ yolov8detection input-size=416  # 默认640
 
 3. **启用硬件加速**：
 ```bash
-yolov8detection use-mps=true  # macOS
+Yolov8Detection use-mps=true  # macOS
 ```
 
 4. **调整帧率**：
@@ -213,7 +213,7 @@ queue max-size-buffers=10 ! ...
 
 ```bash
 # 检查是否使用硬件加速
-export GST_DEBUG=yolov8detection:4
+export GST_DEBUG=Yolov8Detection:4
 
 # 确保启用 MPS (macOS)
 use-mps=true
@@ -234,7 +234,7 @@ input-size=416
 1. **检查属性名称是否正确**：
 ```bash
 # 查看所有属性
-gst-inspect-1.0 yolov8detection
+gst-inspect-1.0 Yolov8Detection
 ```
 
 2. **确认属性类型匹配**：
@@ -249,7 +249,7 @@ confidence-threshold=0.5  # 浮点数
 3. **检查是否在正确的元素上设置**：
 ```bash
 # 属性应该设置在对应的元素上
-yolov8detection model-path=... ! ...
+Yolov8Detection model-path=... ! ...
 ```
 
 ### Q: 如何查看当前属性值
@@ -257,7 +257,7 @@ yolov8detection model-path=... ! ...
 **方法 1：使用 gst-launch 的 -v 选项**
 
 ```bash
-gst-launch-1.0 -v ... yolov8detection model-path=test.pt ...
+gst-launch-1.0 -v ... Yolov8Detection model-path=test.pt ...
 ```
 
 **方法 2：在代码中查询**
@@ -278,10 +278,10 @@ g_free(model_path);
 export GST_DEBUG=5
 
 # 特定插件
-export GST_DEBUG=yolov8detection:5
+export GST_DEBUG=Yolov8Detection:5
 
 # 多个插件
-export GST_DEBUG=msffilters:4,yolov8detection:5
+export GST_DEBUG=msffilters:4,Yolov8Detection:5
 
 # 日志级别：
 # 0: 无
@@ -311,7 +311,7 @@ dot -Tpng pipeline_graphs/*.dot -o pipeline.png
 
 ```bash
 # 查看元素详情
-gst-inspect-1.0 yolov8detection
+gst-inspect-1.0 Yolov8Detection
 
 # 查看所有插件
 gst-inspect-1.0 | grep msf
@@ -367,7 +367,7 @@ lldb gst-launch-1.0
 3. 查看日志确认设备类型
 
 ```bash
-export GST_DEBUG=yolov8detection:4
+export GST_DEBUG=Yolov8Detection:4
 # 查找 "Using MPS device" 或 "Using CPU device"
 ```
 

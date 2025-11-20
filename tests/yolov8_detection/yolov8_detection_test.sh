@@ -68,7 +68,7 @@ export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 
 # =================================自定义部分
-FILTER_ELEM="yolov8detection"
+FILTER_ELEM="Yolov8Detection"
 export GST_DEBUG="*:WARNING,$FILTER_ELEM:5"
 print_status "  GST_DEBUG: $GST_DEBUG"
 

@@ -13,7 +13,7 @@
 // 使用增强版宏生成专属 GStreamer 元素类型和属性支持
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
                                             msf::Yolov8Processor,
-                                            "yolov8detection",        // 算法类型名
+                                            "Yolov8Detection",        // 算法类型名
                                             Yolov8Detection,          // GStreamer元素类名
                                             yolov8_detection,         // 小写元素名
                                             YOLOV8_DETECTION,         // 大写元素名
@@ -106,6 +106,68 @@ GstFlowReturn Yolov8Processor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
             device_ = at::Device(at::kCPU);
             module_.to(device_);
             return ProcessFrame(in_frame, out_frame); // Retry with CPU
+        }
+        
+        GST_ERROR("YOLOv8 processing failed: %s", e.what());
+        return GST_FLOW_ERROR;
+    }
+    
+    return GST_FLOW_OK;
+}
+
+GstFlowReturn Yolov8Processor::ProcessFrameIp(GstVideoFrame& frame) {
+    // Get frame information
+    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
+    int width = GST_VIDEO_FRAME_WIDTH(&frame);
+    int height = GST_VIDEO_FRAME_HEIGHT(&frame);
+    
+    GST_DEBUG("Processing frame in-place: %dx%d, format=%s", 
+              width, height, gst_video_format_to_string(format));
+    
+    try {
+        // Convert GstVideoFrame to OpenCV Mat (read-only, no modification needed)
+        cv::Mat input_image = ConvertGstFrameToMat(frame);
+        
+        // Preprocess image for YOLOv8
+        at::Tensor input_tensor = PreprocessImage(input_image);
+        
+        // Model inference
+        std::vector<torch::jit::IValue> inputs;
+        inputs.emplace_back(input_tensor);
+        
+        at::Tensor output;
+        {
+            at::NoGradGuard no_grad;
+            output = module_.forward(inputs).toTensor();
+        }
+        
+        // Postprocess and get detections
+        cv::Size original_size(width, height);
+        std::vector<Detection> detections = PostprocessOutput(output, original_size);
+        
+        // Update statistics
+        detected_objects_ += detections.size();
+        processed_frames_++;
+        
+        GST_DEBUG("YOLOv8 detected %zu objects in frame %llu",
+                  detections.size(), 
+                  static_cast<unsigned long long>(processed_frames_));
+        
+        // Note: In in-place mode, we don't draw detections (draw_detections_ must be false)
+        // Image data is not modified, so no need to write back
+        // The frame buffer already contains the original image data
+        
+        // TODO: Add detection meta if needed (similar to ClassificationMeta)
+        // For now, we just do detection without modifying the image
+        
+    } catch (const std::exception& e) {
+        // Handle MPS device fallback
+        if (device_.type() == at::kMPS && 
+            std::string(e.what()).find("mps") != std::string::npos) {
+            GST_WARNING("MPS device error, falling back to CPU: %s", e.what());
+            device_ = at::Device(at::kCPU);
+            module_.to(device_);
+            return ProcessFrameIp(frame); // Retry with CPU
         }
         
         GST_ERROR("YOLOv8 processing failed: %s", e.what());

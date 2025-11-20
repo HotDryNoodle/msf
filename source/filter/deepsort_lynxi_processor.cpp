@@ -21,7 +21,7 @@
 // Register GStreamer element with property support
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
                                             msf::DeepsortProcessor,
-                                            "deepsorttracking",
+                                            "DeepSortTracking",
                                             DeepsortTracking,
                                             deepsort_tracking,
                                             DEEPSORT_TRACKING,

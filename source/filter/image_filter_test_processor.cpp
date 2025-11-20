@@ -10,7 +10,7 @@
 
 // 一行宏自动生成所有 GStreamer 样板代码和注册逻辑
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(msf::ImageFilterTestProcessor,
-                            "imagefiltertest",      // 算法类型名
+                            "ImageFilterTest",      // 算法类型名
                             ImageFilterTest,        // GStreamer元素类名
                             image_filter_test,      // 小写元素名
                             IMAGE_FILTER_TEST,      // 大写元素名
@@ -78,6 +78,63 @@ GstFlowReturn ImageFilterTestProcessor::ProcessFrame(GstVideoFrame& in_frame, Gs
                 static_cast<uint8_t*>(GST_VIDEO_FRAME_PLANE_DATA(&out_frame, 0)),
                 width, height,
                 GST_VIDEO_FRAME_PLANE_STRIDE(&out_frame, 0)
+            );
+            break;
+            
+        default:
+            GST_ERROR("Unsupported video format: %s",
+                      gst_video_format_to_string(format));
+            return GST_FLOW_ERROR;
+    }
+    
+    // Calculate statistics
+    CalculateThresholdRatio();
+    processed_frames_++;
+    
+    GST_DEBUG("Threshold statistics: above=%llu, below=%llu, ratio=%.3f",
+              static_cast<unsigned long long>(pixels_above_threshold_),
+              static_cast<unsigned long long>(pixels_below_threshold_),
+              threshold_ratio_);
+    
+    return GST_FLOW_OK;
+}
+
+GstFlowReturn ImageFilterTestProcessor::ProcessFrameIp(GstVideoFrame& frame) {
+    // Get frame information
+    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
+    int width = GST_VIDEO_FRAME_WIDTH(&frame);
+    int height = GST_VIDEO_FRAME_HEIGHT(&frame);
+    
+    GST_DEBUG("Processing frame in-place: %dx%d, format=%s, threshold=%u",
+              width, height, gst_video_format_to_string(format), threshold_value_);
+    
+    // Reset statistics for this frame
+    ResetStatistics();
+    
+    // Process based on format (operate directly on frame)
+    switch (format) {
+        case GST_VIDEO_FORMAT_GRAY8:
+            ApplyThresholdGray8(
+                static_cast<uint8_t*>(GST_VIDEO_FRAME_PLANE_DATA(&frame, 0)),
+                width, height,
+                GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0)
+            );
+            break;
+            
+        case GST_VIDEO_FORMAT_GRAY16_LE:
+            ApplyThresholdGray16(
+                static_cast<uint16_t*>(GST_VIDEO_FRAME_PLANE_DATA(&frame, 0)),
+                width, height,
+                GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0) / 2
+            );
+            break;
+            
+        case GST_VIDEO_FORMAT_RGB:
+        case GST_VIDEO_FORMAT_BGR:
+            ApplyThresholdRgb(
+                static_cast<uint8_t*>(GST_VIDEO_FRAME_PLANE_DATA(&frame, 0)),
+                width, height,
+                GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0)
             );
             break;
             

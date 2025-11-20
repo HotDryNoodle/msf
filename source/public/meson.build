@@ -3,7 +3,9 @@ public_sources = [
   'property_system.cpp',
   'unit.cpp',
   'rs_image_meta_impl.cpp',
-  'tracking_meta_impl.cpp'
+  'tracking_meta_impl.cpp',
+  'image_dir_meta.cpp',
+  'classification_meta.cpp'
 ]
 
 public_headers = [
@@ -13,7 +15,9 @@ public_headers = [
   'msf_meta.hpp',
   'meta_factory.hpp',
   'rs_image_meta_impl.hpp',
-  'tracking_meta_impl.hpp'
+  'tracking_meta_impl.hpp',
+  'image_dir_meta.hpp',
+  'classification_meta.hpp'
 ]
 
 # Build as shared library (动态库) - 确保全局对象构造函数自动执行，完成 meta 类型注册

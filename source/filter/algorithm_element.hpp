@@ -33,7 +33,6 @@ enum {
     ALGORITHM_ELEMENT_PROP_ALGORITHM_TYPE,
     ALGORITHM_ELEMENT_PROP_ENABLED,
     ALGORITHM_ELEMENT_PROP_PASS_THROUGH,
-    ALGORITHM_ELEMENT_PROP_ADD_METADATA,
     ALGORITHM_ELEMENT_PROP_LAST
 };
 
@@ -74,6 +73,7 @@ public:
     
     // Processing methods
     GstFlowReturn transform_frame(GstVideoFrame* in_frame, GstVideoFrame* out_frame);
+    GstFlowReturn transform_frame_ip(GstVideoFrame* frame);
     bool set_info(GstVideoInfo* in_info, GstVideoInfo* out_info);
     
     // Lifecycle management
@@ -86,12 +86,6 @@ public:
       
     void set_pass_through(bool pass_through) { pass_through_ = pass_through; }
     bool get_pass_through() const { return pass_through_; }
-    
-    void set_add_metadata(bool add_metadata) { add_metadata_ = add_metadata; }
-    bool get_add_metadata() const { return add_metadata_; }
-    
-    // Statistics
-    uint64_t get_processed_frames() const { return processed_frames_; }
     
     // Processor access (for property bridging)
     IAlgorithmProcessor* get_processor() { return processor_.get(); }
@@ -116,19 +110,13 @@ private:
     // Configuration parameters
     bool enabled_;
     bool pass_through_;
-    bool add_metadata_;
+    bool supports_in_place_;
     
     // Statistics
-    uint64_t processed_frames_;
-    GstClockTime processing_time_total_;
-    GstClockTime processing_time_avg_;
     
     // Video info
     GstVideoInfo input_info_;
     GstVideoInfo output_info_;
-    
-    // Helper methods
-    void reset_statistics();
     
     // Static property cache
     static std::map<std::string, PropertyDefinitions> property_definitions_cache_;

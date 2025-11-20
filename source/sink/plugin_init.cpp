@@ -3,13 +3,20 @@
  */
 
 #include "meta_checker_sink.hpp"
+#include "class_file_sink.hpp"
 #include <gst/gst.h>
 
 /* Plugin initialization */
 static gboolean plugin_init(GstPlugin *plugin) {
     /* Register meta checker sink */
-    if (!gst_element_register(plugin, "metacheckersink", GST_RANK_NONE,
+    if (!gst_element_register(plugin, "MetaCheckerSink", GST_RANK_NONE,
                               GST_TYPE_META_CHECKER_SINK)) {
+        return FALSE;
+    }
+    
+    /* Register class file sink */
+    if (!gst_element_register(plugin, "ClassFileSink", GST_RANK_NONE,
+                              GST_TYPE_CLASS_FILE_SINK)) {
         return FALSE;
     }
     

@@ -495,18 +495,18 @@ static GstFlowReturn bin_file_src_create(GstPushSrc *pushsrc, GstBuffer **buf) {
     return GST_FLOW_OK;
 }
 
-/* Plugin entry point */
-static gboolean plugin_init(GstPlugin *plugin) {
-    return gst_element_register(plugin, "msfsrc", GST_RANK_NONE,
-                               GST_TYPE_BIN_FILE_SRC);
-}
+/* Plugin entry point moved to plugin_init.cpp */
+// static gboolean plugin_init(GstPlugin *plugin) {
+//     return gst_element_register(plugin, "msfsrc", GST_RANK_NONE,
+//                                GST_TYPE_BIN_FILE_SRC);
+// }
 
-GST_PLUGIN_DEFINE(GST_VERSION_MAJOR,
-                  GST_VERSION_MINOR,
-                  msfsrc,
-                  "Binary file source for remote sensing data",
-                  plugin_init,
-                  "1.0",
-                  "LGPL",
-                  "MSF",
-                  "http://msf-project.org/")
+// GST_PLUGIN_DEFINE(GST_VERSION_MAJOR,
+//                   GST_VERSION_MINOR,
+//                   msfsrc,
+//                   "Binary file source for remote sensing data",
+//                   plugin_init,
+//                   "1.0",
+//                   "LGPL",
+//                   "MSF",
+//                   "http://msf-project.org/")

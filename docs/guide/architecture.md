@@ -515,7 +515,7 @@ participant "AlgorithmElement" as elem
 participant "AlgorithmFactory" as factory
 participant "YOLOv8Processor" as processor
 
-user -> gst: gst_element_factory_make("yolov8detection")
+user -> gst: gst_element_factory_make("Yolov8Detection")
 activate gst
 
 gst -> elem: 创建元素实例

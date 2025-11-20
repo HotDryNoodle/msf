@@ -70,7 +70,7 @@ print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
 
 # ================================= Custom part
-FILTER_ELEM="deepsorttracking"
+FILTER_ELEM="DeepSortTracking"
 export GST_DEBUG="*:WARNING,$FILTER_ELEM:4"
 print_status "  GST_DEBUG: $GST_DEBUG"
 

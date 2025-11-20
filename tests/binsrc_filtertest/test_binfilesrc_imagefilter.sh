@@ -121,14 +121,14 @@ test_msfsrc_imagefilter() {
     local file_format="$3"
     local threshold_value="$4"
     
-    print_status "Testing msfsrc with imagefilter:"
+    print_status "Testing BinSrc with ImageFilterTest:"
     print_status "  Current offset: $current_offset"
     print_status "  Stride offset: $stride_offset"
     print_status "  File format: $file_format"
     print_status "  Threshold value: $threshold_value"
     
-    local pipeline="msfsrc location=$DATA_FILE current-offset=$current_offset stride-offset=$stride_offset file-format=$file_format do-timestamp=true \
-        ! imagefiltertest threshold-value=100 invert-result=true threshold-type=1 \
+    local pipeline="BinSrc location=$DATA_FILE current-offset=$current_offset stride-offset=$stride_offset file-format=$file_format do-timestamp=true \
+        ! ImageFilterTest threshold-value=100 invert-result=true threshold-type=1 \
         ! videoconvert ! videoscale ! autovideosink sync=false"
     
     print_status "Pipeline: $pipeline"
@@ -149,19 +149,19 @@ main() {
         exit 1
     fi
     
-    # Check if msfsrc plugin is available
-    if ! gst-inspect-1.0 msfsrc > /dev/null 2>&1; then
-        print_error "msfsrc plugin not found. Please ensure it's compiled and available."
+    # Check if BinSrc plugin is available
+    if ! gst-inspect-1.0 BinSrc > /dev/null 2>&1; then
+        print_error "BinSrc plugin not found. Please ensure it's compiled and available."
         exit 1
     fi
     
-    # Check if imagefiltertest plugin is available
-    if ! gst-inspect-1.0 imagefiltertest > /dev/null 2>&1; then
+    # Check if ImageFilterTest plugin is available
+    if ! gst-inspect-1.0 ImageFilterTest > /dev/null 2>&1; then
         print_error "ImageFilterTest plugin not found. Please ensure it's compiled and available."
         exit 1
     fi
     
-    print_success "msfsrc and ImageFilterTest plugins found and ready for testing"
+    print_success "BinSrc and ImageFilterTest plugins found and ready for testing"
     echo
     
     # Run imagefilter test with default parameters

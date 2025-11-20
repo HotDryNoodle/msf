@@ -8,6 +8,8 @@ src_sources = [
   'format_factory.cpp',
   'format_factory_c_api.cpp', 
   'cdg00_reader.cpp',
+  'img_scan_src.cpp',
+  'plugin_init.cpp'
 ]
 
 src_headers = [
@@ -16,6 +18,7 @@ src_headers = [
   'format_factory.hpp',
   'format_reader.hpp',
   'cdg00_reader.hpp',
+  'img_scan_src.hpp'
 ]
 
 # ===== 编译选项配置 =====
@@ -38,7 +41,8 @@ src_deps = [
     msf_dependencies['gst_dep'],
     msf_dependencies['gst_base_dep'],
     msf_dependencies['gst_video_dep'],
-    module_dependencies.get('msf_public_dep', dependency('', required: false))
+    module_dependencies.get('msf_public_dep', dependency('', required: false)),
+    msf_dependencies['opencv_dep']
 ]
 
 # ===== 构建目标 ===== (mixed C/C++)

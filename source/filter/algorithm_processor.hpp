@@ -35,6 +35,18 @@ public:
     // Core processing method
     virtual GstFlowReturn ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) = 0;
     
+    // In-place processing support (optional, for performance optimization)
+    // Returns true if this processor supports in-place processing
+    virtual bool SupportsInPlace() const { return false; }
+    
+    // In-place processing method (optional)
+    // Only called if SupportsInPlace() returns true
+    // Default implementation returns GST_FLOW_NOT_SUPPORTED to fall back to ProcessFrame
+    virtual GstFlowReturn ProcessFrameIp(GstVideoFrame& frame) {
+        (void)frame;  // Unused parameter
+        return GST_FLOW_NOT_SUPPORTED;
+    }
+    
     // Video info configuration method
     virtual bool SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) = 0;
     

@@ -39,7 +39,8 @@ if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and 
     project_config.has('HAVE_EIGEN')  and project_config.has('HAVE_EIGEN')  
     processor_sources += files([
         'yolov8_mps_processor.cpp',
-        'deepsort_mps_processor.cpp'
+        'deepsort_mps_processor.cpp',
+        'classifier_mps_processor.cpp'
     ]) + deepsort_sources
 
     # 添加必要的依赖（确保不重复添加）

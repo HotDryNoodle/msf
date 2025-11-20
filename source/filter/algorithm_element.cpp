@@ -4,6 +4,7 @@
 
 #include "algorithm_element.hpp"
 #include "../public/msf_meta_base.h"
+#include <gst/gst.h>
 #include <gst/video/video.h>
 #include <string.h>
 
@@ -92,6 +93,8 @@ static void algorithm_element_init(AlgorithmElement *element);
 static GstFlowReturn algorithm_element_transform_frame(GstVideoFilter *filter,
                                                       GstVideoFrame *in_frame,
                                                       GstVideoFrame *out_frame);
+static GstFlowReturn algorithm_element_transform_frame_ip(GstVideoFilter *filter,
+                                                         GstVideoFrame *frame);
 static gboolean algorithm_element_set_info(GstVideoFilter *filter,
                                           GstCaps *incaps, GstVideoInfo *in_info,
                                           GstCaps *outcaps, GstVideoInfo *out_info);
@@ -133,12 +136,6 @@ static void algorithm_element_class_init(AlgorithmElementClass *klass) {
                            "Pass frames through without processing",
                            FALSE,
                            static_cast<GParamFlags>(G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS));
-                           
-    algorithm_properties[ALGORITHM_ELEMENT_PROP_ADD_METADATA] =
-        g_param_spec_boolean("add-metadata", "Add Metadata",
-                           "Add processing metadata to output frames",
-                           TRUE,
-                           static_cast<GParamFlags>(G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS));
     
     g_object_class_install_properties(gobject_class, ALGORITHM_ELEMENT_PROP_LAST, 
                                      algorithm_properties);
@@ -156,6 +153,7 @@ static void algorithm_element_class_init(AlgorithmElementClass *klass) {
     basetrans_class->start = GST_DEBUG_FUNCPTR(algorithm_element_start);
     basetrans_class->stop = GST_DEBUG_FUNCPTR(algorithm_element_stop);
     videofilter_class->transform_frame = GST_DEBUG_FUNCPTR(algorithm_element_transform_frame);
+    videofilter_class->transform_frame_ip = GST_DEBUG_FUNCPTR(algorithm_element_transform_frame_ip);
     videofilter_class->set_info = GST_DEBUG_FUNCPTR(algorithm_element_set_info);
 }
 
@@ -237,6 +235,20 @@ static GstFlowReturn algorithm_element_transform_frame(GstVideoFilter *filter,
     return priv->impl->transform_frame(in_frame, out_frame);
 }
 
+static GstFlowReturn algorithm_element_transform_frame_ip(GstVideoFilter *filter,
+                                                         GstVideoFrame *frame) {
+    AlgorithmElement *element = MSF_ALGORITHM_ELEMENT(filter);
+    AlgorithmElementPrivate *priv = 
+        static_cast<AlgorithmElementPrivate*>(algorithm_element_get_instance_private(element));
+    
+    if (!priv->impl) {
+        GST_ERROR_OBJECT(element, "No implementation instance");
+        return GST_FLOW_ERROR;
+    }
+    
+    return priv->impl->transform_frame_ip(frame);
+}
+
 static gboolean algorithm_element_set_info(GstVideoFilter *filter,
                                           GstCaps * /* incaps */, GstVideoInfo *in_info,
                                           GstCaps * /* outcaps */, GstVideoInfo *out_info) {
@@ -248,7 +260,15 @@ static gboolean algorithm_element_set_info(GstVideoFilter *filter,
         GST_ERROR_OBJECT(element, "No implementation instance");
         return FALSE;
     }
-    
+
+    // 根据 processor 的能力设置 in-place 支持
+    if (priv->impl->get_processor()) {
+        bool supports_in_place = priv->impl->get_processor()->SupportsInPlace();
+        gst_base_transform_set_in_place(GST_BASE_TRANSFORM(element), supports_in_place);
+        GST_DEBUG_OBJECT(element, "Set in-place capability: %s", 
+                        supports_in_place ? "yes" : "no");
+    }
+
     return priv->impl->set_info(in_info, out_info) ? TRUE : FALSE;
 }
 
@@ -278,9 +298,6 @@ void algorithm_element_set_property(GObject *object, guint prop_id,
         case ALGORITHM_ELEMENT_PROP_PASS_THROUGH:
             priv->impl->set_pass_through(g_value_get_boolean(value));
             break;
-        case ALGORITHM_ELEMENT_PROP_ADD_METADATA:
-            priv->impl->set_add_metadata(g_value_get_boolean(value));
-            break;
         default:
             G_OBJECT_WARN_INVALID_PROPERTY_ID(object, prop_id, pspec);
             break;
@@ -308,9 +325,6 @@ void algorithm_element_get_property(GObject *object, guint prop_id,
         case ALGORITHM_ELEMENT_PROP_PASS_THROUGH:
             g_value_set_boolean(value, priv->impl->get_pass_through());
             break;
-        case ALGORITHM_ELEMENT_PROP_ADD_METADATA:
-            g_value_set_boolean(value, priv->impl->get_add_metadata());
-            break;
         default:
             G_OBJECT_WARN_INVALID_PROPERTY_ID(object, prop_id, pspec);
             break;
@@ -327,11 +341,7 @@ std::mutex AlgorithmElementImpl::cache_mutex_;
 AlgorithmElementImpl::AlgorithmElementImpl()
     : enabled_(true),
       pass_through_(false),
-      add_metadata_(true),
-      processed_frames_(0),
-      processing_time_total_(0),
-      processing_time_avg_(0) {
-    
+      supports_in_place_(false) {
     gst_video_info_init(&input_info_);
     gst_video_info_init(&output_info_);
 }
@@ -354,9 +364,14 @@ bool AlgorithmElementImpl::set_algorithm_type(const std::string& algorithm_type)
     processor_ = std::move(new_processor);
     algorithm_type_ = algorithm_type;
     
+    // Check if processor supports in-place processing
+    supports_in_place_ = processor_->SupportsInPlace();
+    
     // Configure the new processor
     
-    GST_INFO("Algorithm type changed to: %s", algorithm_type_.c_str());
+    GST_INFO("Algorithm type changed to: %s (in-place: %s)", 
+             algorithm_type_.c_str(), 
+             supports_in_place_ ? "yes" : "no");
     return true;
 }
 
@@ -374,25 +389,54 @@ GstFlowReturn AlgorithmElementImpl::transform_frame(GstVideoFrame* in_frame,
         return GST_FLOW_OK;
     }
     
-    // Record start time
-    GstClockTime start_time = gst_util_get_timestamp();
-    
     // Process frame with dual-frame interface (processor handles data transfer)
     GstFlowReturn result = processor_->ProcessFrame(*in_frame, *out_frame);
     
-    // Update statistics
-    GstClockTime end_time = gst_util_get_timestamp();
-    GstClockTime processing_time = end_time - start_time;
-    processing_time_total_ += processing_time;
-    processed_frames_++;
-    processing_time_avg_ = processing_time_total_ / processed_frames_;
+    // Copy all meta from input buffer to output buffer
+    // This ensures upstream meta (e.g., ImageDirMeta) are automatically
+    // transferred via their transform functions, as designed by the meta system.
+    // Processor only needs to add its own meta (e.g., ClassificationMeta).
+    if (result == GST_FLOW_OK && in_frame->buffer != out_frame->buffer) {
+        GstMeta* meta = NULL;
+        GstBuffer* src_buf = in_frame->buffer;
+        GstBuffer* dst_buf = out_frame->buffer;
+        gpointer state = NULL;
+        
+        // Iterate through all meta in source buffer and copy them to destination buffer
+        // This will automatically call each meta's transform function
+        while ((meta = gst_buffer_iterate_meta(src_buf, &state))) {
+            const GstMetaInfo* meta_info = meta->info;
+            if (meta_info->transform_func) {
+                // Call the transform function to copy meta to destination buffer
+                meta_info->transform_func(dst_buf, meta, src_buf, 0, NULL);
+            }
+        }
+    }
+    return result;
+}
+
+GstFlowReturn AlgorithmElementImpl::transform_frame_ip(GstVideoFrame* frame) {
+    if (!processor_) {
+        // No processor available, signal to fall back to transform_frame
+        return GST_BASE_TRANSFORM_FLOW_DROPPED;
+    }
     
-    // Note: Meta 管理已迁移到 MetaFactory
-    // Processor 在 ProcessFrame 中直接使用 MetaFactory::AddMetaToBuffer
+    if (!enabled_ || pass_through_) {
+        // Pass-through mode, no processing needed
+        return GST_FLOW_OK;
+    }
     
-    GST_DEBUG("Processed frame %llu in %llu us",
-              static_cast<unsigned long long>(processed_frames_),
-              static_cast<unsigned long long>(processing_time / 1000));
+    if (!supports_in_place_) {
+        // Processor doesn't support in-place, signal to fall back to transform_frame
+        return GST_BASE_TRANSFORM_FLOW_DROPPED;
+    }
+    
+    // Process frame in-place
+    GstFlowReturn result = processor_->ProcessFrameIp(*frame);
+    
+    // In in-place mode, buffer is the same, so meta already exists
+    // Processor only needs to add its own meta (e.g., ClassificationMeta)
+    // No need to copy meta as they're already in the same buffer
     
     return result;
 }
@@ -420,12 +464,6 @@ bool AlgorithmElementImpl::stop() {
         return processor_->Stop();
     }
     return true;
-}
-
-void AlgorithmElementImpl::reset_statistics() {
-    processed_frames_ = 0;
-    processing_time_total_ = 0;
-    processing_time_avg_ = 0;
 }
 
 AlgorithmElementImpl* GetAlgorithmElementImpl(void* element){

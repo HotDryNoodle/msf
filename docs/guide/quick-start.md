@@ -216,14 +216,14 @@ export GST_PLUGIN_PATH=$PWD/MSF_PLUGINS/linux-x86_64
 gst-inspect-1.0 | grep msf
 
 # 查看特定插件详情
-gst-inspect-1.0 yolov8detection
+gst-inspect-1.0 Yolov8Detection
 ```
 
 你应该能看到类似以下的输出：
 
 ```
-yolov8detection:  yolov8detection: YOLOv8 Object Detection
-imagefiltertest:  imagefiltertest: Image Filter Test Element
+Yolov8Detection:  Yolov8Detection: YOLOv8 Object Detection
+ImageFilterTest:  ImageFilterTest: Image Filter Test Element
 ```
 
 ## 运行第一个示例
@@ -267,7 +267,7 @@ GST_PLUGIN_PATH=./MSF_PLUGINS/darwin-arm64 \
 gst-launch-1.0 \
     videotestsrc num-buffers=100 ! \
     video/x-raw,width=640,height=480 ! \
-    imagefiltertest threshold=128 ! \
+    ImageFilterTest threshold=128 ! \
     autovideosink
 ```
 
@@ -280,7 +280,7 @@ gst-launch-1.0 \
     filesrc location=data/test_fruit.mp4 ! \
     decodebin ! \
     videoconvert ! \
-    yolov8detection \
+    Yolov8Detection \
         model-path=data/yolov8n_mps.torchscript \
         confidence-threshold=0.5 \
         draw-detections=true ! \
@@ -299,10 +299,10 @@ gst-launch-1.0 \
 export GST_DEBUG=3
 
 # 只查看特定插件的日志
-export GST_DEBUG=yolov8detection:5
+export GST_DEBUG=Yolov8Detection:5
 
 # 查看多个插件的日志
-export GST_DEBUG=msffilters:4,yolov8detection:5
+export GST_DEBUG=msffilters:4,Yolov8Detection:5
 
 # 运行管道
 gst-launch-1.0 ...
@@ -340,7 +340,7 @@ dot -Tpng pipeline_graphs/*.dot -o pipeline.png
 
 **错误信息**：
 ```
-WARNING: erroneous pipeline: no element "yolov8detection"
+WARNING: erroneous pipeline: no element "Yolov8Detection"
 ```
 
 **解决方法**：
@@ -352,7 +352,7 @@ export GST_PLUGIN_PATH=$PWD/MSF_PLUGINS/darwin-arm64
 ls -la $GST_PLUGIN_PATH/libgstmsffilters.dylib
 
 # 重新扫描插件
-gst-inspect-1.0 --gst-plugin-path=$GST_PLUGIN_PATH yolov8detection
+gst-inspect-1.0 --gst-plugin-path=$GST_PLUGIN_PATH Yolov8Detection
 ```
 
 ### 问题 2: 模型文件找不到

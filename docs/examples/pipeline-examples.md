@@ -45,7 +45,7 @@ gst-launch-1.0 \
     filesrc location=video.mp4 ! \
     decodebin ! \
     videoconvert ! \
-    yolov8detection model-path=model.pt ! \
+    Yolov8Detection model-path=model.pt ! \
     videoconvert ! \
     autovideosink
 ```
@@ -58,7 +58,7 @@ gst-launch-1.0 \
     filesrc location=video.mp4 ! \
     decodebin ! \
     videoconvert ! \
-    deepsorttracking \
+    DeepSortTracking \
         detect-model-path=yolov8.pt \
         feature-model-path=osnet.pt ! \
     videoconvert ! \

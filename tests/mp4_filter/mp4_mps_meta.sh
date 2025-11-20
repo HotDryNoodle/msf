@@ -68,8 +68,8 @@ export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 
 # ================================= Custom part
-FILTER_ELEM="deepsorttracking"
-export GST_DEBUG="*:WARNING,$FILTER_ELEM:4,metacheckersink:5"
+FILTER_ELEM="DeepSortTracking"
+export GST_DEBUG="*:WARNING,$FILTER_ELEM:4,MetaCheckerSink:5"
 print_status "  GST_DEBUG: $GST_DEBUG"
 
 # Default model paths
@@ -167,7 +167,7 @@ test_deepsort_meta() {
                        max-age=30 \
                        use-mps=true \
                        draw-tracks=false \
-        ! metacheckersink output-file=${META_OUTPUT_FILE}"
+        ! MetaCheckerSink output-file=${META_OUTPUT_FILE}"
 
     print_status "Launching pipeline >>>"
     print_status "$pipeline"
@@ -250,12 +250,12 @@ main() {
         print_success "Found DeepSort tracking element: $FILTER_ELEM"
     fi
     
-    if ! gst-inspect-1.0 "metacheckersink" &>/dev/null; then
-        print_error "Custom sink 'metacheckersink' not found"
+    if ! gst-inspect-1.0 "MetaCheckerSink" &>/dev/null; then
+        print_error "Custom sink 'MetaCheckerSink' not found"
         print_error "Please ensure the sink plugin is built and installed correctly"
         exit 1
     else
-        print_success "Found Meta Checker sink element: metacheckersink"
+        print_success "Found Meta Checker sink element: MetaCheckerSink"
     fi
 
     # Execute test
