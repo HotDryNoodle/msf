@@ -154,7 +154,9 @@ static GstFlowReturn class_file_sink_render(GstBaseSink *basesink, GstBuffer *bu
     }
 
     fs::path output_root(priv->output_directory);
-    fs::path class_dir = output_root / std::to_string(cls_meta->class_id);
+    std::string label = cls_meta->label;
+    std::replace(label.begin(), label.end(), ' ', '_');
+    fs::path class_dir = output_root / label;
     
     fs::path dest_path;
     if (priv->preserve_path && !img_meta->rel_path.empty()) {
