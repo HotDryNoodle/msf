@@ -1,5 +1,5 @@
 public_sources = [
-  'msf_meta_base.c',
+#   'msf_meta_base.c',
   'property_system.cpp',
   'unit.cpp',
   'rs_image_meta_impl.cpp',
@@ -9,7 +9,7 @@ public_sources = [
 ]
 
 public_headers = [
-  'msf_meta_base.h',
+#   'msf_meta_base.h',
   'property_system.hpp',
   'unit.hpp',
   'msf_meta.hpp',

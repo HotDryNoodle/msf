@@ -3,20 +3,18 @@
 plugin_name = 'msfsrc'
 
 src_sources = [
-  'rs_raw_src.c',
-  'bin_file_src.c',
-  'format_factory.cpp',
-  'format_factory_c_api.cpp', 
-  'cdg00_reader.cpp',
+#   'bin_file_src.c',
+#   'format_factory.cpp',
+#   'format_factory_c_api.cpp', 
+#   'cdg00_reader.cpp',
   'img_scan_src.cpp',
   'plugin_init.cpp'
 ]
 
 src_headers = [
-  'rs_raw_src.h',
-  'bin_file_src.h',
-  'format_factory.hpp',
-  'format_reader.hpp',
+#   'bin_file_src.h',
+#   'format_factory.hpp',
+#   'format_reader.hpp',
   'cdg00_reader.hpp',
   'img_scan_src.hpp'
 ]

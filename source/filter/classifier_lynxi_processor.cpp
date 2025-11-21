@@ -9,7 +9,6 @@
 
 #include <gst/gst.h>
 #include <fstream>
-#include <iostream>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -234,7 +233,8 @@ void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image,
               image.cols, image.rows, input_size_, input_size_, static_cast<int>(pre_process_type_));
 }
 
-ClassifierLynxiProcessor::ClassificationResult ClassifierLynxiProcessor::PostprocessForClassification(lynsdk::LynData& output_data) {
+ClassifierLynxiProcessor::ClassificationResult 
+ClassifierLynxiProcessor::PostprocessForClassification(lynsdk::LynData& output_data) {
     ClassificationResult result;
     result.class_id = -1;
     result.label = "unknown";

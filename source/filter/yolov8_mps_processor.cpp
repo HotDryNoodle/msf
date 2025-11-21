@@ -7,7 +7,6 @@
 #include <glib.h>
 #include <algorithm>
 #include <cstring>
-#include <iostream>
 #include <random>
 
 // 使用增强版宏生成专属 GStreamer 元素类型和属性支持

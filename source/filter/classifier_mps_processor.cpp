@@ -8,7 +8,6 @@
 
 #include <gst/gst.h>
 #include <fstream>
-#include <iostream>
 #include <algorithm>
 
 // Define GST element

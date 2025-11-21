@@ -246,7 +246,7 @@ bool MetaFactory::RemoveMetaFromBuffer(GstBuffer* buffer) {
     } \
     \
     /* Meta 初始化函数 */ \
-    static gboolean meta_name##_init(GstMeta *meta, gpointer params, GstBuffer *buffer) { \
+    static gboolean meta_name##_init(GstMeta *meta, gpointer /*params*/, GstBuffer* /*buffer*/) { \
         MsfGenericMeta *m = (MsfGenericMeta *)meta; \
         m->data = NULL; \
         m->data_size = 0; \
@@ -254,7 +254,7 @@ bool MetaFactory::RemoveMetaFromBuffer(GstBuffer* buffer) {
     } \
     \
     /* Meta 释放函数 */ \
-    static void meta_name##_free(GstMeta *meta, GstBuffer *buffer) { \
+    static void meta_name##_free(GstMeta *meta, GstBuffer* /*buffer*/) { \
         MsfGenericMeta *m = (MsfGenericMeta *)meta; \
         if (m->data) { \
             g_free(m->data); \
@@ -264,7 +264,7 @@ bool MetaFactory::RemoveMetaFromBuffer(GstBuffer* buffer) {
     \
     /* Meta Transform 函数 */ \
     static gboolean meta_name##_transform(GstBuffer *transbuf, GstMeta *meta, \
-                                          GstBuffer *buffer, GQuark type, gpointer data) { \
+                                          GstBuffer* /*buffer*/, GQuark /*type8*/, gpointer /*data*/) { \
         MsfGenericMeta *src = (MsfGenericMeta *)meta; \
         MsfGenericMeta *dst = (MsfGenericMeta *)gst_buffer_add_meta( \
             transbuf, meta_name##_get_info(), NULL); \

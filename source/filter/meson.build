@@ -63,7 +63,8 @@ if  project_config.has('HAVE_LYNXI') and project_config.get('HAVE_LYNXI')
 
     processor_sources += files([
         'yolox_lynxi_processor.cpp',
-        'deepsort_lynxi_processor.cpp'
+        'deepsort_lynxi_processor.cpp',
+        'classifier_lynxi_processor.cpp'
     
     ]) + deepsort_sources
 

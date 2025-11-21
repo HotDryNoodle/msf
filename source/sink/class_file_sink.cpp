@@ -7,8 +7,8 @@
 #include "classification_meta.hpp"
 #include "meta_factory.hpp"
 
+#include <algorithm>
 #include <filesystem>
-#include <iostream>
 
 namespace fs = std::filesystem;
 
@@ -36,14 +36,14 @@ static ClassFileSinkPrivate* get_private(ClassFileSink* sink) {
     return static_cast<ClassFileSinkPrivate*>(g_object_get_qdata(G_OBJECT(sink), private_quark));
 }
 
-static void create_private(ClassFileSink* sink) {
-    static GQuark private_quark = g_quark_from_static_string("class-file-sink-private");
-    ClassFileSinkPrivate* priv = g_new0(ClassFileSinkPrivate, 1);
-    priv->output_directory = g_strdup(DEFAULT_OUTPUT_DIRECTORY);
-    priv->preserve_path = DEFAULT_PRESERVE_PATH;
-    g_object_set_qdata_full(G_OBJECT(sink), private_quark, priv, (GDestroyNotify)g_free); // Note: g_free handles struct, but string inside needs free.
-    // Actually g_free only frees the struct memory. We need a custom destroyer to free string.
-}
+// static void create_private(ClassFileSink* sink) {
+//     static GQuark private_quark = g_quark_from_static_string("class-file-sink-private");
+//     ClassFileSinkPrivate* priv = g_new0(ClassFileSinkPrivate, 1);
+//     priv->output_directory = g_strdup(DEFAULT_OUTPUT_DIRECTORY);
+//     priv->preserve_path = DEFAULT_PRESERVE_PATH;
+//     g_object_set_qdata_full(G_OBJECT(sink), private_quark, priv, (GDestroyNotify)g_free); // Note: g_free handles struct, but string inside needs free.
+//     // Actually g_free only frees the struct memory. We need a custom destroyer to free string.
+// }
 
 static void free_private(gpointer data) {
     ClassFileSinkPrivate* priv = (ClassFileSinkPrivate*)data;

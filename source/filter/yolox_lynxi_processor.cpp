@@ -337,7 +337,7 @@ void postProcessThread(uint32_t                     chipId,
         try {
             inferResult = qInferResult.get();
         } catch (QueueClosed& e) {
-            MY_PRINTF("chip %d occur error in [postProcessThread].\n", chipId);
+            std::cerr <<"Chip:"<< chipId << " Caught exception: " << e.what() << std::endl;
             break;
         }
 

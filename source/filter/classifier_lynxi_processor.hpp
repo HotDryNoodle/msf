@@ -67,20 +67,20 @@ protected:
     std::string labels_file_;     // labels file path
     int input_size_;              // Classification model input size
     PreProcessType pre_process_type_ = PreProcessType::RESIZE;
-    lynsdk::Model* model_ = nullptr;
+
     bool model_loaded_ = false;   // Model loading status flag
 
+    // Lynxi hardware acceleration components
+    uint32_t device_id_;                // Lynxi device ID
+    lynsdk::Stream* send_stream_ = nullptr;       // Classification model send stream
+    lynsdk::Stream* recv_stream_ = nullptr;       // Classification model receive stream
+    lynsdk::Model* model_ = nullptr;
     // Labels
     std::vector<std::string> labels_;
 
     // Video info
     GstVideoInfo input_info_;
     GstVideoInfo output_info_;
-
-    // Lynxi hardware acceleration components
-    uint32_t device_id_;                // Lynxi device ID
-    lynsdk::Stream* send_stream_;       // Classification model send stream
-    lynsdk::Stream* recv_stream_;       // Classification model receive stream
 
     // Core algorithm methods
     bool InitializeModels();

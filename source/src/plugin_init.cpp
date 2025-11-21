@@ -10,7 +10,7 @@ static gboolean plugin_init(GstPlugin *plugin) {
     gboolean ret = TRUE;
 
     // Register BinSrc (formerly msfsrc)
-    ret &= gst_element_register(plugin, "BinSrc", GST_RANK_NONE, GST_TYPE_BIN_FILE_SRC);
+    // ret &= gst_element_register(plugin, "BinSrc", GST_RANK_NONE, GST_TYPE_BIN_FILE_SRC);
     
     // Register ImgScanSrc
     ret &= gst_element_register(plugin, "ImgScanSrc", GST_RANK_NONE, GST_TYPE_IMG_SCAN_SRC);
