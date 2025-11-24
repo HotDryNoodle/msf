@@ -110,7 +110,6 @@ private:
     // Configuration parameters
     bool enabled_;
     bool pass_through_;
-    bool supports_in_place_;
     
     // Statistics
     

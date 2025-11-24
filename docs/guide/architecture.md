@@ -370,55 +370,107 @@ MsfSinkElement <|-- NetworkSink
 ```
 
 ## 元数据系统
-
 MSF 使用 GStreamer 的 GstMeta 机制实现元数据传递。
 
-### RsImageMeta 结构
+```plantuml
+@startuml Meta系统整体架构
+!theme aws-orange
 
-```cpp
-typedef struct _RsImageMeta {
-    GstMeta meta;
+package "MSF Meta 系统" {
     
-    // 地理信息
-    gdouble geo_transform[6];
-    gchar *projection;
-    gchar *coordinate_system;
+    package "C++ 层" {
+        abstract class IMsfMeta {
+            + {abstract} GetMetaType(): string
+            + {abstract} SerializeToGst(): void*
+            + {abstract} DeserializeFromGst(): bool
+        }
+        
+        class RsImageMetaImpl {
+            + width: uint32_t
+            + height: uint32_t
+            + geo_transform: array<double,6>
+            + projection: string
+            --
+            + GetMetaType(): string
+            + SerializeToGst(): void*
+            + DeserializeFromGst(): bool
+        }
+        
+        class DetectionMetaImpl {
+            + detected_objects: size_t
+            + confidence_threshold: float
+            + objects: vector<Detection>
+            --
+            + GetMetaType(): string
+            + SerializeToGst(): void*
+            + DeserializeFromGst(): bool
+        }
+        
+        class TrackingMetaImpl {
+            + tracked_count: size_t
+            + tracks: vector<Track>
+            --
+            + GetMetaType(): string
+            + SerializeToGst(): void*
+            + DeserializeFromGst(): bool
+        }
+        
+        class MetaFactory <<singleton>> {
+            - registered_types_: map
+            - gst_meta_infos_: map
+            --
+            + {static} GetInstance(): MetaFactory&
+            + RegisterMeta<T>(): void
+            + AddMetaToBuffer<T>(): bool
+            + GetMetaFromBuffer<T>(): optional<T>
+            + RemoveMetaFromBuffer<T>(): bool
+        }
+        
+        class MetaRegistrar<T> {
+            + MetaRegistrar(name)
+        }
+        
+        IMsfMeta <|-- RsImageMetaImpl
+        IMsfMeta <|-- DetectionMetaImpl
+        IMsfMeta <|-- TrackingMetaImpl
+        MetaFactory o-- IMsfMeta : 管理
+        MetaRegistrar ..> MetaFactory : 注册
+    }
     
-    // 影像参数
-    guint32 width;
-    guint32 height;
-    guint32 band_count;
-    guint32 pixel_depth;
-    GstVideoFormat format;
+    package "GStreamer 层" {
+        struct MsfGenericMeta {
+            + meta: GstMeta
+            + data: gpointer
+            + data_size: gsize
+        }
+        
+        note right of MsfGenericMeta
+            统一结构：所有 meta 类型
+            都使用同一个 C 结构体
+        end note
+    }
     
-    // 传感器信息
-    gchar *sensor_name;
-    gchar *satellite_name;
-    GstClockTime acquisition_time;
+    RsImageMetaImpl ..> MsfGenericMeta : 序列化为字节流
+    DetectionMetaImpl ..> MsfGenericMeta : 序列化为字节流
+    TrackingMetaImpl ..> MsfGenericMeta : 序列化为字节流
     
-    // 处理信息
-    gchar *processing_level;
-    GHashTable *custom_fields;
-} RsImageMeta;
-```
-
-### 元数据操作
-
-```cpp
-// 添加元数据
-RsImageMeta *meta = rs_image_meta_add(buffer);
-meta->width = 1920;
-meta->height = 1080;
-meta->projection = g_strdup("WGS84");
-
-// 获取元数据
-RsImageMeta *meta = rs_image_meta_get(buffer);
-if (meta) {
-    g_print("Width: %u, Height: %u\n", meta->width, meta->height);
+    package "使用层" {
+        class IAlgorithmProcessor {
+            + ProcessFrame()
+            + SetInfo()
+        }
+        
+        note right of IAlgorithmProcessor
+            不再有 UpdateMeta 方法
+            在 ProcessFrame 中直接
+            操作 GstBuffer meta
+        end note
+    }
+    
+    IAlgorithmProcessor ..> MetaFactory : 使用
 }
 
-// 更新元数据
-rs_image_meta_update(meta, "processing_level", "L2");
+@enduml
 ```
 
 ## 管道处理流程

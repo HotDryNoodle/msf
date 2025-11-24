@@ -3,17 +3,30 @@
  */
 
 #include <gst/gst.h>
-#include "bin_file_src.h"
 #include "img_scan_src.hpp"
+#include "format_factory.hpp"
 
 static gboolean plugin_init(GstPlugin *plugin) {
     gboolean ret = TRUE;
 
-    // Register BinSrc (formerly msfsrc)
-    // ret &= gst_element_register(plugin, "BinSrc", GST_RANK_NONE, GST_TYPE_BIN_FILE_SRC);
+    // Auto-register all format source elements from FormatFactory
+    auto& factory = msf::FormatFactory::GetInstance();
+    ret = factory.RegisterAllGstElements(plugin);
+    
+    if (!ret) {
+        GST_ERROR("Failed to register format source elements");
+        return FALSE;
+    }
     
     // Register ImgScanSrc
     ret &= gst_element_register(plugin, "ImgScanSrc", GST_RANK_NONE, GST_TYPE_IMG_SCAN_SRC);
+    
+    // Log registered format elements
+    auto element_infos = factory.GetGstElementInfos();
+    GST_INFO("Registered %zu format source elements:", element_infos.size());
+    for (const auto& info : element_infos) {
+        GST_INFO("  - %s (%s)", info.element_name.c_str(), info.long_name.c_str());
+    }
 
     return ret;
 }

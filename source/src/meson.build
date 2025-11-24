@@ -3,19 +3,22 @@
 plugin_name = 'msfsrc'
 
 src_sources = [
-#   'bin_file_src.c',
-#   'format_factory.cpp',
-#   'format_factory_c_api.cpp', 
-#   'cdg00_reader.cpp',
+  # Binary source implementation
+  'bin_src_impl.cpp',
+  'format_factory.cpp',
+  'cdg00_reader.cpp',
+  # Other sources
   'img_scan_src.cpp',
   'plugin_init.cpp'
 ]
 
 src_headers = [
-#   'bin_file_src.h',
-#   'format_factory.hpp',
-#   'format_reader.hpp',
+  # Binary source headers
+  'bin_src_impl.hpp',
+  'format_factory.hpp',
+  'format_reader_interface.hpp',
   'cdg00_reader.hpp',
+  # Other headers
   'img_scan_src.hpp'
 ]
 
@@ -39,7 +42,7 @@ src_deps = [
     msf_dependencies['gst_dep'],
     msf_dependencies['gst_base_dep'],
     msf_dependencies['gst_video_dep'],
-    module_dependencies.get('msf_public_dep', dependency('', required: false)),
+    module_dependencies['msf_public_dep'],  # Direct access - fail fast if not found
     msf_dependencies['opencv_dep']
 ]
 

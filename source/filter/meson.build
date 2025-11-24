@@ -8,7 +8,7 @@ filter_deps = [
     msf_dependencies['gst_dep'],
     msf_dependencies['gst_base_dep'],
     msf_dependencies['gst_video_dep'],
-    module_dependencies.get('msf_public_dep', dependency('', required: false))
+    module_dependencies['msf_public_dep']  # Direct access - fail fast if not found
 ]
 
 # ===== 源码组织 =====

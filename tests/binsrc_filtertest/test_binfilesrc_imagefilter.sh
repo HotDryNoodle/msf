@@ -111,23 +111,20 @@ fi
 print_status "Using data file: $DATA_FILE"
 
 # Set up environment variables
-export GST_DEBUG="*:WARNING,msfsrc:4,rsrawsrc:4,imagefiltertest:3,basesrc:4"
+export GST_DEBUG="*:WARNING,CDG00Src:4,imagefiltertest:3,basesrc:4"
 print_status "  GST_DEBUG: $GST_DEBUG"
 
 # Function to test msfsrc with imagefilter
 test_msfsrc_imagefilter() {
-    local current_offset="$1"
-    local stride_offset="$2"
-    local file_format="$3"
-    local threshold_value="$4"
+    local image_height="$1"
+    local stride_lines="$2"
+    local threshold_value="$3"
     
-    print_status "Testing BinSrc with ImageFilterTest:"
-    print_status "  Current offset: $current_offset"
+    print_status "Testing CDG00Src with ImageFilterTest:"
     print_status "  Stride offset: $stride_offset"
-    print_status "  File format: $file_format"
     print_status "  Threshold value: $threshold_value"
     
-    local pipeline="BinSrc location=$DATA_FILE current-offset=$current_offset stride-offset=$stride_offset file-format=$file_format do-timestamp=true \
+    local pipeline="CDG00Src location=$DATA_FILE image-height=$image_height stride-lines=$stride_lines do-timestamp=true \
         ! ImageFilterTest threshold-value=100 invert-result=true threshold-type=1 \
         ! videoconvert ! videoscale ! autovideosink sync=false"
     
@@ -150,8 +147,8 @@ main() {
     fi
     
     # Check if BinSrc plugin is available
-    if ! gst-inspect-1.0 BinSrc > /dev/null 2>&1; then
-        print_error "BinSrc plugin not found. Please ensure it's compiled and available."
+    if ! gst-inspect-1.0 CDG00Src > /dev/null 2>&1; then
+        print_error "CDG00Src plugin not found. Please ensure it's compiled and available."
         exit 1
     fi
     
@@ -161,12 +158,11 @@ main() {
         exit 1
     fi
     
-    print_success "BinSrc and ImageFilterTest plugins found and ready for testing"
+    print_success "CDG00Src and ImageFilterTest plugins found and ready for testing"
     echo
     
     # Run imagefilter test with default parameters
-    # Default: offset=0, stride=103168, format=CDG0_0(1), threshold=128
-    test_msfsrc_imagefilter 0 103168 1 128
+    test_msfsrc_imagefilter 2048 16 128
 }
 
 # Run main function

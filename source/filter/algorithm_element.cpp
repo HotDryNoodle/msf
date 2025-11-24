@@ -3,7 +3,6 @@
  */
 
 #include "algorithm_element.hpp"
-#include "../public/msf_meta_base.h"
 #include <gst/gst.h>
 #include <gst/video/video.h>
 #include <string.h>
@@ -340,8 +339,7 @@ std::mutex AlgorithmElementImpl::cache_mutex_;
 
 AlgorithmElementImpl::AlgorithmElementImpl()
     : enabled_(true),
-      pass_through_(false),
-      supports_in_place_(false) {
+      pass_through_(false) {
     gst_video_info_init(&input_info_);
     gst_video_info_init(&output_info_);
 }
@@ -364,14 +362,10 @@ bool AlgorithmElementImpl::set_algorithm_type(const std::string& algorithm_type)
     processor_ = std::move(new_processor);
     algorithm_type_ = algorithm_type;
     
-    // Check if processor supports in-place processing
-    supports_in_place_ = processor_->SupportsInPlace();
-    
     // Configure the new processor
     
-    GST_INFO("Algorithm type changed to: %s (in-place: %s)", 
-             algorithm_type_.c_str(), 
-             supports_in_place_ ? "yes" : "no");
+    GST_INFO("Algorithm type changed to: %s (in-place support: dynamic)", 
+             algorithm_type_.c_str());
     return true;
 }
 
@@ -426,7 +420,9 @@ GstFlowReturn AlgorithmElementImpl::transform_frame_ip(GstVideoFrame* frame) {
         return GST_FLOW_OK;
     }
     
-    if (!supports_in_place_) {
+    // Dynamic query: check if processor supports in-place processing
+    // This ensures the flag is always up-to-date with current processor state
+    if (!processor_->SupportsInPlace()) {
         // Processor doesn't support in-place, signal to fall back to transform_frame
         return GST_BASE_TRANSFORM_FLOW_DROPPED;
     }
