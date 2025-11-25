@@ -9,7 +9,7 @@
 #include <cstring>
 #include <random>
 #include <ctime>
-
+#include "meta_factory.hpp"
 #include "unit.hpp"
 
 // Register GStreamer element with property support
@@ -127,7 +127,7 @@ GstFlowReturn DeepsortProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoF
         
         // 6. Create and add TrackingMeta to output buffer
         if (!tracks.empty()) {
-            TrackingMetaImpl tracking_meta;
+            MetaTrackingImpl tracking_meta;
             tracking_meta.tracked_count = tracks.size();
             tracking_meta.tracks.reserve(tracks.size());
             
@@ -146,7 +146,7 @@ GstFlowReturn DeepsortProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoF
             }
             
             // Add meta to output buffer
-            bool success = MetaFactory::AddMetaToBuffer<TrackingMetaImpl>(out_frame.buffer, tracking_meta);
+            bool success = MetaFactory::AddMetaToBuffer<MetaTrackingImpl>(out_frame.buffer, tracking_meta);
             if (!success) {
                 GST_WARNING("Failed to add tracking meta to buffer");
             } else {
@@ -221,7 +221,7 @@ GstFlowReturn DeepsortProcessor::ProcessFrameIp(GstVideoFrame& frame) {
         
         // 5. Create and add TrackingMeta to buffer
         if (!tracks.empty()) {
-            TrackingMetaImpl tracking_meta;
+            MetaTrackingImpl tracking_meta;
             tracking_meta.tracked_count = tracks.size();
             tracking_meta.tracks.reserve(tracks.size());
             
@@ -240,7 +240,7 @@ GstFlowReturn DeepsortProcessor::ProcessFrameIp(GstVideoFrame& frame) {
             }
             
             // Add meta to buffer (in-place mode, buffer is the same)
-            bool success = MetaFactory::AddMetaToBuffer<TrackingMetaImpl>(frame.buffer, tracking_meta);
+            bool success = MetaFactory::AddMetaToBuffer<MetaTrackingImpl>(frame.buffer, tracking_meta);
             if (!success) {
                 GST_WARNING("Failed to add tracking meta to buffer");
             } else {

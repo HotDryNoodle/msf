@@ -54,7 +54,7 @@ struct TrackingObject {
  * 
  * 多目标跟踪元数据，包含所有跟踪对象的信息
  */
-class TrackingMetaImpl : public IMsfMeta {
+class MetaTrackingImpl : public IMsfMeta {
 public:
     // 跟踪对象数量
     size_t tracked_count = 0;
@@ -63,18 +63,18 @@ public:
     std::vector<TrackingObject> tracks;
     
     // 默认构造函数
-    TrackingMetaImpl() = default;
-    virtual ~TrackingMetaImpl() = default;
+    MetaTrackingImpl() = default;
+    virtual ~MetaTrackingImpl() = default;
     
     // 拷贝和移动
-    TrackingMetaImpl(const TrackingMetaImpl&) = default;
-    TrackingMetaImpl& operator=(const TrackingMetaImpl&) = default;
-    TrackingMetaImpl(TrackingMetaImpl&&) = default;
-    TrackingMetaImpl& operator=(TrackingMetaImpl&&) = default;
+    MetaTrackingImpl(const MetaTrackingImpl&) = default;
+    MetaTrackingImpl& operator=(const MetaTrackingImpl&) = default;
+    MetaTrackingImpl(MetaTrackingImpl&&) = default;
+    MetaTrackingImpl& operator=(MetaTrackingImpl&&) = default;
     
     // IMsfMeta 接口实现
     std::string GetMetaType() const override {
-        return "tracking_meta";
+        return "meta_tracking";
     }
     
     /**

@@ -65,6 +65,7 @@ print_status "Environment variables set:"
 # Set up environment variables
 export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
+export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
 
 # Default data file
 DEFAULT_DATA_FILE="$PROJECT_ROOT/data/20250404142111_A1_0.dat"

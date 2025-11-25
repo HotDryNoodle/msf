@@ -11,17 +11,17 @@
 
 namespace msf {
 
-class ClassificationMetaImpl : public IMsfMeta {
+class MetaClassificationImpl : public IMsfMeta {
 public:
     int class_id = -1;
     std::string label;
     float confidence = 0.0f;
 
-    ClassificationMetaImpl() = default;
-    virtual ~ClassificationMetaImpl() = default;
+    MetaClassificationImpl() = default;
+    virtual ~MetaClassificationImpl() = default;
 
     std::string GetMetaType() const override {
-        return "classification_meta";
+        return "meta_classification";
     }
 
     void* Serialize(size_t& out_size) const override {

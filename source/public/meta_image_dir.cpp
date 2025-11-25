@@ -2,8 +2,8 @@
  * Copyright (C) 2025 MSF Project
  */
 
-#include "image_dir_meta.hpp"
+#include "meta_image_dir.hpp"
 #include "meta_factory.hpp"
 
-DEFINE_MSF_META(msf::ImageDirMetaImpl, image_dir_meta, IMAGE_DIR_META)
+DEFINE_MSF_META(msf::MetaImageDirImpl, meta_image_dir, META_IMAGE_DIR)
 

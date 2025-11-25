@@ -8,11 +8,8 @@
 #include <cstring>
 #include <cerrno>
 #include <stdexcept>
-
-// extern "C" {
 #include <gst/gst.h>
 #include <gst/video/video.h>
-// }
 
 namespace msf {
 

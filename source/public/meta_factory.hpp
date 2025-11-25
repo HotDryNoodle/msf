@@ -20,6 +20,14 @@
 #include <gst/gst.h>
 #include <gst/video/video.h>
 
+#include <glib.h>
+// 如果GLib版本低于2.68，则定义g_memdup2
+#if !GLIB_CHECK_VERSION(2, 68, 0)
+static inline gpointer g_memdup2(gconstpointer mem, gsize byte_size) {
+    return mem ? g_memdup(mem, byte_size) : NULL;
+}
+#endif
+
 namespace msf {
 
 /**

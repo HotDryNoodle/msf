@@ -15,10 +15,9 @@
 #include <functional>
 #include <mutex>
 
-extern "C" {
 #include <gst/gst.h>
 #include <gst/base/gstpushsrc.h>
-}
+
 
 // Forward declaration (will be included after factory definitions)
 namespace msf {
@@ -183,12 +182,6 @@ public:
 };
 
 } // namespace msf
-
-// Helper function to get BinSrcImpl from element private data
-// Forward declaration - implementation in each element type
-extern "C" {
-msf::BinSrcImpl* GetBinSrcImplFromElement(void* element);
-}
 
 // Helper template to get reader from element - forward declaration
 namespace msf {
@@ -610,20 +603,6 @@ inline GParamSpec* CreateGParamSpecFromDefinition(const msf::PropertyDefinition&
         \
         return priv->impl->SetCaps(caps) ? TRUE : FALSE; \
     } \
-    \
-    /* Helper function to get impl from element */ \
-    extern "C" msf::BinSrcImpl* GetBinSrcImplFromElement_##element_name(void* element) { \
-        if (!element) return nullptr; \
-        ElementClassName* elem = MSF_##ELEMENT_NAME(element); \
-        ElementClassName##Private* priv = (ElementClassName##Private*)element_name##_get_instance_private(elem); \
-        return priv->impl; \
-    } \
-    \
-    /* Override GetBinSrcImplFromElement for this element type */ \
-    extern "C" msf::BinSrcImpl* GetBinSrcImplFromElement(void* element) { \
-        return GetBinSrcImplFromElement_##element_name(element); \
-    } \
-    \
     /* Auto-registration to factory */ \
     namespace { \
         static msf::GstFormatRegistrar<ReaderClass> \

@@ -3,8 +3,8 @@
  */
 
 #include "class_file_sink.hpp"
-#include "image_dir_meta.hpp"
-#include "classification_meta.hpp"
+#include "meta_image_dir.hpp"
+#include "meta_classification.hpp"
 #include "meta_factory.hpp"
 
 #include <algorithm>
@@ -140,8 +140,8 @@ static GstFlowReturn class_file_sink_render(GstBaseSink *basesink, GstBuffer *bu
     ClassFileSinkPrivate *priv = get_private(sink);
 
     // Get Metas
-    auto img_meta = msf::MetaFactory::GetMetaFromBuffer<msf::ImageDirMetaImpl>(buffer);
-    auto cls_meta = msf::MetaFactory::GetMetaFromBuffer<msf::ClassificationMetaImpl>(buffer);
+    auto img_meta = msf::MetaFactory::GetMetaFromBuffer<msf::MetaImageDirImpl>(buffer);
+    auto cls_meta = msf::MetaFactory::GetMetaFromBuffer<msf::MetaClassificationImpl>(buffer);
 
     if (!img_meta) {
         GST_WARNING_OBJECT(sink, "Missing ImageDirMeta, skipping");

@@ -26,8 +26,7 @@
 #include "model.h"
 
 // MSF Meta system
-#include "tracking_meta_impl.hpp"
-#include "meta_factory.hpp"
+#include "meta_tracking_impl.hpp"
 
 namespace msf {
 

@@ -3,7 +3,7 @@
  */
 
 #include "classifier_mps_processor.hpp"
-#include "classification_meta.hpp"
+#include "meta_classification.hpp"
 #include "meta_factory.hpp"
 
 #include <gst/gst.h>
@@ -87,7 +87,7 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrame(GstVideoFrame& in_frame, GstV
         // Note: ImageDirMeta from upstream will be automatically copied by
         // AlgorithmElementImpl::transform_frame via gst_buffer_copy_meta,
         // which calls the meta's transform function. We only need to add our own meta here.
-        ClassificationMetaImpl cls_meta;
+        MetaClassificationImpl cls_meta;
         cls_meta.class_id = class_id;
         cls_meta.label = label;
         cls_meta.confidence = confidence;
@@ -161,7 +161,7 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrameIp(GstVideoFrame& frame) {
         // 5. Create and attach ClassificationMeta
         // In in-place mode, buffer is the same, so ImageDirMeta already exists
         // We only need to add our own meta (ClassificationMeta)
-        ClassificationMetaImpl cls_meta;
+        MetaClassificationImpl cls_meta;
         cls_meta.class_id = class_id;
         cls_meta.label = label;
         cls_meta.confidence = confidence;

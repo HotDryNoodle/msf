@@ -9,11 +9,8 @@
 
 #include <memory>
 #include <string>
-
-extern "C" {
 #include <gst/gst.h>
 #include <gst/video/video.h>
-}
 
 #include "../public/property_system.hpp"
 

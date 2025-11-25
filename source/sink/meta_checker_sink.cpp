@@ -3,8 +3,8 @@
  */
 
 #include "meta_checker_sink.hpp"
-#include "tracking_meta_impl.hpp"
-#include "rs_image_meta_impl.hpp"
+#include "meta_tracking_impl.hpp"
+#include "meta_rs_image_impl.hpp"
 #include "meta_factory.hpp"
 #include <time.h>
 #include <string>
@@ -204,7 +204,7 @@ static gboolean meta_checker_sink_stop(GstBaseSink *basesink) {
 
 /* Helper function to check and print TrackingMeta */
 static void check_tracking_meta(MetaCheckerSink *sink, GstBuffer *buffer) {
-    auto tracking_meta = msf::MetaFactory::GetMetaFromBuffer<msf::TrackingMetaImpl>(buffer);
+    auto tracking_meta = msf::MetaFactory::GetMetaFromBuffer<msf::MetaTrackingImpl>(buffer);
     
     if (tracking_meta.has_value()) {
         fprintf(sink->file, "  [TrackingMeta] Found!\n");
@@ -225,8 +225,8 @@ static void check_tracking_meta(MetaCheckerSink *sink, GstBuffer *buffer) {
 }
 
 /* Helper function to check and print RsImageMeta */
-static void check_rs_image_meta(MetaCheckerSink *sink, GstBuffer *buffer) {
-    auto image_meta = msf::MetaFactory::GetMetaFromBuffer<msf::RsImageMetaImpl>(buffer);
+static void check_meta_rs_image(MetaCheckerSink *sink, GstBuffer *buffer) {
+    auto image_meta = msf::MetaFactory::GetMetaFromBuffer<msf::MetaRsImageImpl>(buffer);
     
     if (image_meta.has_value()) {
         fprintf(sink->file, "  [RsImageMeta] Found!\n");
@@ -271,7 +271,7 @@ static GstFlowReturn meta_checker_sink_render(GstBaseSink *basesink, GstBuffer *
     
     /* Check all known meta types */
     check_tracking_meta(sink, buffer);
-    check_rs_image_meta(sink, buffer);
+    check_meta_rs_image(sink, buffer);
     
     /* Count all metas using GStreamer iterator */
     gpointer state = NULL;

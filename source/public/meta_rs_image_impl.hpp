@@ -7,8 +7,8 @@
  * version 2 of the License, or (at your option) any later version.
  */
 
-#ifndef __RS_IMAGE_META_IMPL_HPP__
-#define __RS_IMAGE_META_IMPL_HPP__
+#ifndef __META_RSIMAGE_IMPL_HPP__
+#define __META_RSIMAGE_IMPL_HPP__
 
 #include "msf_meta.hpp"
 #include <array>
@@ -23,7 +23,7 @@ namespace msf {
  * 
  * 遥感图像元数据，包含地理信息、图像属性和传感器信息
  */
-class RsImageMetaImpl : public IMsfMeta {
+class MetaRsImageImpl : public IMsfMeta {
 public:
     // 地理变换参数（6参数仿射变换）
     std::array<double, 6> geo_transform{};
@@ -47,18 +47,18 @@ public:
     GstClockTime acquisition_time = GST_CLOCK_TIME_NONE;
     
     // 默认构造函数
-    RsImageMetaImpl() = default;
-    virtual ~RsImageMetaImpl() = default;
+    MetaRsImageImpl() = default;
+    virtual ~MetaRsImageImpl() = default;
     
     // 拷贝和移动
-    RsImageMetaImpl(const RsImageMetaImpl&) = default;
-    RsImageMetaImpl& operator=(const RsImageMetaImpl&) = default;
-    RsImageMetaImpl(RsImageMetaImpl&&) = default;
-    RsImageMetaImpl& operator=(RsImageMetaImpl&&) = default;
+    MetaRsImageImpl(const MetaRsImageImpl&) = default;
+    MetaRsImageImpl& operator=(const MetaRsImageImpl&) = default;
+    MetaRsImageImpl(MetaRsImageImpl&&) = default;
+    MetaRsImageImpl& operator=(MetaRsImageImpl&&) = default;
     
     // IMsfMeta 接口实现
     std::string GetMetaType() const override {
-        return "rs_image_meta_v2";
+        return "meta_rs_image_v2";
     }
     
     /**
@@ -239,5 +239,5 @@ public:
 
 } // namespace msf
 
-#endif /* __RS_IMAGE_META_IMPL_HPP__ */
+#endif /* __meta_rs_image_IMPL_HPP__ */
 

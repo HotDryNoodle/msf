@@ -11,7 +11,7 @@
 
 namespace msf {
 
-class ImageDirMetaImpl : public IMsfMeta {
+class MetaImageDirImpl : public IMsfMeta {
 public:
     std::string file_path; // Absolute path
     std::string rel_path;  // Relative path from scan root
@@ -19,11 +19,11 @@ public:
     uint32_t height = 0;
     std::string format;
 
-    ImageDirMetaImpl() = default;
-    virtual ~ImageDirMetaImpl() = default;
+    MetaImageDirImpl() = default;
+    virtual ~MetaImageDirImpl() = default;
 
     std::string GetMetaType() const override {
-        return "image_dir_meta";
+        return "meta_image_dir";
     }
 
     void* Serialize(size_t& out_size) const override {

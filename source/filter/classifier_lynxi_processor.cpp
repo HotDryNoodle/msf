@@ -3,7 +3,7 @@
  */
 
 #include "classifier_lynxi_processor.hpp"
-#include "classification_meta.hpp"
+#include "meta_classification.hpp"
 #include "meta_factory.hpp"
 #include "unit.hpp"
 
@@ -335,7 +335,7 @@ GstFlowReturn ClassifierLynxiProcessor::ProcessFrame(GstVideoFrame& in_frame, Gs
                   result.class_id, result.label.c_str(), result.confidence);
         
         // 5. Create and attach ClassificationMeta
-        ClassificationMetaImpl cls_meta;
+        MetaClassificationImpl cls_meta;
         cls_meta.class_id = result.class_id;
         cls_meta.label = result.label;
         cls_meta.confidence = result.confidence;
@@ -387,7 +387,7 @@ GstFlowReturn ClassifierLynxiProcessor::ProcessFrameIp(GstVideoFrame& frame) {
         // 5. Create and attach ClassificationMeta
         // In in-place mode, buffer is the same, so ImageDirMeta already exists
         // We only need to add our own meta (ClassificationMeta)
-        ClassificationMetaImpl cls_meta;
+        MetaClassificationImpl cls_meta;
         cls_meta.class_id = result.class_id;
         cls_meta.label = result.label;
         cls_meta.confidence = result.confidence;
