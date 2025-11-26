@@ -2,6 +2,7 @@ public_sources = [
 #   'msf_meta_base.c',
   'property_system.cpp',
   'unit.cpp',
+  'meta_factory.cpp',
   'meta_rs_image_impl.cpp',
   'meta_tracking_impl.cpp',
   'meta_image_dir.cpp',

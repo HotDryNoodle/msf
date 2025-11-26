@@ -3,11 +3,14 @@
  */
 
 #include "meta_checker_sink.hpp"
-#include "meta_tracking_impl.hpp"
-#include "meta_rs_image_impl.hpp"
-#include "meta_factory.hpp"
 #include <time.h>
 #include <string>
+
+#include "meta_tracking_impl.hpp"
+#include "meta_rs_image_impl.hpp"
+#include "meta_cdg00_impl.hpp"
+#include "meta_image_dir.hpp"
+#include "meta_factory.hpp"
 
 GST_DEBUG_CATEGORY_STATIC(meta_checker_sink_debug);
 #define GST_CAT_DEFAULT meta_checker_sink_debug
@@ -30,7 +33,7 @@ static GstStaticPadTemplate sink_template = GST_STATIC_PAD_TEMPLATE(
     GST_PAD_SINK,
     GST_PAD_ALWAYS,
     GST_STATIC_CAPS("video/x-raw, "
-                    "format=(string){RGB, BGR, RGBA, BGRA}, "
+                    "format=(string){GRAY8, RGB, BGR, RGBA, BGRA}, "
                     "width=(int)[1,MAX], "
                     "height=(int)[1,MAX], "
                     "framerate=(fraction)[0/1,MAX]")
@@ -251,6 +254,33 @@ static void check_meta_rs_image(MetaCheckerSink *sink, GstBuffer *buffer) {
     }
 }
 
+/* Helper function to check and print cdg00 */
+static void check_meta_cdg00(MetaCheckerSink *sink, GstBuffer *buffer) {
+    auto image_meta = msf::MetaFactory::GetMetaFromBuffer<msf::MetaCDG00Impl>(buffer);
+    
+    if (image_meta.has_value()) {
+        fprintf(sink->file, "  [CDG00Meta] Found!\n");
+        // TODO: print meta
+        for (int i = 0; i < 1; ++i) {
+            const msf::CDG00Parameter& param = image_meta->params[i];
+            fprintf(sink->file, "CDG00Parameter[%d]:\n", i);
+            fprintf(sink->file, "  channel_id: 0x%02X\n", param.channel_id);
+            fprintf(sink->file, "  strip_num: %u\n", param.strip_num);
+            fprintf(sink->file, "  row_num: %u\n", param.row_num);
+            fprintf(sink->file, "  time_sync_status: 0x%02X\n", param.time_sync_status);
+            fprintf(sink->file, "  camera_time: %u.%06u\n", param.camera_time.sec, param.camera_time.usec);
+            fprintf(sink->file, "  expose_time_ns: %u\n", param.expose_time_ns);
+            fprintf(sink->file, "  gps_time: week=%u, sec=%u\n", param.gps_time.week, param.gps_time.sec);
+            fprintf(sink->file, "  lla: [%f, %f, %f]\n", param.lla[0], param.lla[1], param.lla[2]);
+            fprintf(sink->file, "  velocity: [%f, %f, %f]\n", param.velocity[0], param.velocity[1], param.velocity[2]);
+            fprintf(sink->file, "  attitude: [%f, %f, %f]\n", param.attitude[0], param.attitude[1], param.attitude[2]);
+        }
+
+    } else {
+        fprintf(sink->file, "  [CDG00Meta] Not found\n");
+    }
+}
+
 /* Render - process buffer and log meta information */
 static GstFlowReturn meta_checker_sink_render(GstBaseSink *basesink, GstBuffer *buffer) {
     MetaCheckerSink *sink = MSF_META_CHECKER_SINK(basesink);
@@ -272,7 +302,7 @@ static GstFlowReturn meta_checker_sink_render(GstBaseSink *basesink, GstBuffer *
     /* Check all known meta types */
     check_tracking_meta(sink, buffer);
     check_meta_rs_image(sink, buffer);
-    
+    check_meta_cdg00(sink, buffer);
     /* Count all metas using GStreamer iterator */
     gpointer state = NULL;
     GstMeta *meta;

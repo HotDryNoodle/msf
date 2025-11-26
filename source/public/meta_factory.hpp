@@ -98,12 +98,6 @@ private:
 };
 
 // ===== 模板方法实现 =====
-
-inline MetaFactory& MetaFactory::GetInstance() {
-    static MetaFactory instance;  // C++11 保证线程安全初始化
-    return instance;
-}
-
 template<typename MetaType>
 void MetaFactory::RegisterMeta(const std::string& meta_name, const GstMetaInfo* meta_info) {
     auto& instance = GetInstance();
