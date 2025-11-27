@@ -180,29 +180,27 @@ if (-not (Test-Path $DATA_FILE)) {
 Print-Status "Using data file: $DATA_FILE"
 
 # Set up environment variables
-$env:GST_DEBUG = "*:WARNING,BinSrc:4,rsrawsrc:4,ImageFilterTest:3,basesrc:4"
+$env:GST_DEBUG = "*:WARNING,CDG00Src:4,rsrawsrc:4,ImageFilterTest:3,basesrc:4"
 Print-Status "  GST_DEBUG: $env:GST_DEBUG"
 
 # Function to test msfsrc with imagefilter
 function Test-MsfsrcImagefilter {
     param(
-        [string]$current_offset,
+        [string]$image_height,
         [string]$stride_offset, 
-        [string]$file_format,
         [string]$threshold_value
     )
     
-    Print-Status "Testing BinSrc with ImageFilterTest:"
-    Print-Status "  Current offset: $current_offset"
+    Print-Status "Testing CDG00Src with ImageFilterTest:"
+    Print-Status "  Image Height: $image_height"
     Print-Status "  Stride offset: $stride_offset"
-    Print-Status "  File format: $file_format"
     Print-Status "  Threshold value: $threshold_value"
     
     # 修复路径问题：将反斜杠转换为正斜杠，或者使用转义
     $gst_data_file = $DATA_FILE -replace '\\', '/'
     
-    $pipeline = "BinSrc location=$gst_data_file current-offset=$current_offset stride-offset=$stride_offset file-format=$file_format do-timestamp=true " +
-                "! ImageFilterTest threshold-value=100 invert-result=true threshold-type=1 " +
+    $pipeline = "CDG00Src location=$gst_data_file image-height=$image_height stride-lines=$stride_offset file-format=$file_format do-timestamp=true " +
+                "! CDG00Overlay font-scale=20 font-thickness=3 " +
                 "! videoconvert ! videoscale ! autovideosink sync=false"
     
     Print-Status "Pipeline: $pipeline"
@@ -221,7 +219,7 @@ function Test-MsfsrcImagefilter {
 
 # Main function
 function Main {
-    Print-Status "Starting BinSrc ImageFilterTest Test..."
+    Print-Status "Starting CDG00Src ImageFilterTest Test..."
     Write-Host ""
 
     # Check if gst-launch-1.0 is available
@@ -230,14 +228,14 @@ function Main {
         exit 1
     }
     
-    # Check if BinSrc plugin is available
+    # Check if CDG00Src plugin is available
     try {
-        & gst-inspect-1.0 BinSrc | Out-Null
+        & gst-inspect-1.0 CDG00Src | Out-Null
         if ($LASTEXITCODE -ne 0) {
             throw "Command failed"
         }
     } catch {
-        Print-Error "BinSrc plugin not found. Please ensure it's compiled and available."
+        Print-Error "CDG00Src plugin not found. Please ensure it's compiled and available."
         exit 1
     }
     
@@ -252,12 +250,12 @@ function Main {
         exit 1
     }
     
-    Print-Success "BinSrc and ImageFilterTest plugins found and ready for testing"
+    Print-Success "CDG00Src and ImageFilterTest plugins found and ready for testing"
     Write-Host ""
     
     # Run imagefilter test with default parameters
     # Default: offset=0, stride=103168, format=CDG0_0(1), threshold=128
-    Test-MsfsrcImagefilter -current_offset "0" -stride_offset "103168" -file_format "1" -threshold_value "128"
+    Test-MsfsrcImagefilter -image_height "4096" -stride_offset "128" -threshold_value "128"
 }
 
 # Run main function

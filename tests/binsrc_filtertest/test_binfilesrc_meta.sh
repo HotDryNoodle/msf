@@ -68,7 +68,7 @@ print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
 
 # Default data file
-DEFAULT_DATA_FILE="$PROJECT_ROOT/data/Hawaii_A1.dat"
+DEFAULT_DATA_FILE="$PROJECT_ROOT/data/20250404142111_A1_0.dat"
 DATA_FILE="$DEFAULT_DATA_FILE"
 META_OUTPUT_FILE="cdg00_meta_check.txt"
 # Parse command line arguments

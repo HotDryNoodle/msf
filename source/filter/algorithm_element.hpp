@@ -113,10 +113,6 @@ private:
     
     // Statistics
     
-    // Video info
-    GstVideoInfo input_info_;
-    GstVideoInfo output_info_;
-    
     // Static property cache
     static std::map<std::string, PropertyDefinitions> property_definitions_cache_;
     static std::mutex cache_mutex_;

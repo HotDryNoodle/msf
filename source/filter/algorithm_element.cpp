@@ -261,6 +261,7 @@ static gboolean algorithm_element_set_info(GstVideoFilter *filter,
     }
 
     // 根据 processor 的能力设置 in-place 支持
+    gboolean res = priv->impl->set_info(in_info, out_info) ? TRUE : FALSE;
     if (priv->impl->get_processor()) {
         bool supports_in_place = priv->impl->get_processor()->SupportsInPlace();
         gst_base_transform_set_in_place(GST_BASE_TRANSFORM(element), supports_in_place);
@@ -268,7 +269,7 @@ static gboolean algorithm_element_set_info(GstVideoFilter *filter,
                         supports_in_place ? "yes" : "no");
     }
 
-    return priv->impl->set_info(in_info, out_info) ? TRUE : FALSE;
+    return res;
 }
 
 // Property interface implementation
@@ -339,10 +340,7 @@ std::mutex AlgorithmElementImpl::cache_mutex_;
 
 AlgorithmElementImpl::AlgorithmElementImpl()
     : enabled_(true),
-      pass_through_(false) {
-    gst_video_info_init(&input_info_);
-    gst_video_info_init(&output_info_);
-}
+      pass_through_(false) {}
 
 AlgorithmElementImpl::~AlgorithmElementImpl() = default;
 
@@ -438,13 +436,9 @@ GstFlowReturn AlgorithmElementImpl::transform_frame_ip(GstVideoFrame* frame) {
 }
 
 bool AlgorithmElementImpl::set_info(GstVideoInfo* in_info, GstVideoInfo* out_info) {
-    input_info_ = *in_info;
-    output_info_ = *out_info;
-    
     if (processor_) {
-        return processor_->SetInfo(input_info_, output_info_);
+        return processor_->SetInfo(*in_info, *out_info);
     }
-    
     return true;
 }
 

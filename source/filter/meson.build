@@ -8,6 +8,7 @@ filter_deps = [
     msf_dependencies['gst_dep'],
     msf_dependencies['gst_base_dep'],
     msf_dependencies['gst_video_dep'],
+    msf_dependencies['opencv_dep'],
     module_dependencies['msf_public_dep']  # Direct access - fail fast if not found
 ]
 
@@ -31,7 +32,10 @@ deepsort_sources = files([
     '../unit/deepsort/munkres.cpp'
 ])
 
-processor_sources = files(['image_filter_test_processor.cpp'])
+processor_sources = files([
+    'image_filter_test_processor.cpp',
+    'attch_meta_cdg00_processor.cpp'
+])
 
 # MPS 编译选项
 if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and \
@@ -44,9 +48,6 @@ if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and 
     ]) + deepsort_sources
 
     # 添加必要的依赖（确保不重复添加）
-    if not filter_deps.contains(msf_dependencies['opencv_dep'])
-        filter_deps += [msf_dependencies['opencv_dep']]
-    endif
     if not filter_deps.contains(msf_dependencies['pytorch_dep'])
         filter_deps += [msf_dependencies['pytorch_dep']]
     endif
@@ -69,9 +70,6 @@ if  project_config.has('HAVE_LYNXI') and project_config.get('HAVE_LYNXI')
     ]) + deepsort_sources
 
     # 添加必要的依赖（确保不重复添加）
-    if not filter_deps.contains(msf_dependencies['opencv_dep'])
-        filter_deps += [msf_dependencies['opencv_dep']]
-    endif
     if not filter_deps.contains(msf_dependencies['lynxi_dep'])
         filter_deps += [msf_dependencies['lynxi_dep']]
     endif

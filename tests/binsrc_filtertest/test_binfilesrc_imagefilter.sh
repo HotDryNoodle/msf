@@ -68,7 +68,7 @@ print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
 
 # Default data file
-DEFAULT_DATA_FILE="$PROJECT_ROOT/data/Hawaii_A1.dat"
+DEFAULT_DATA_FILE="$PROJECT_ROOT/data/20250404142111_A1_0.dat"
 DATA_FILE="$DEFAULT_DATA_FILE"
 
 # Parse command line arguments
@@ -125,8 +125,9 @@ test_msfsrc_imagefilter() {
     print_status "  Stride offset: $stride_offset"
     print_status "  Threshold value: $threshold_value"
     # ! ImageFilterTest threshold-value=100 invert-result=true threshold-type=1 \
+    # ! CDG00Overlay font-scale=20 font-thickness=3 \
     local pipeline="CDG00Src location=$DATA_FILE image-height=$image_height stride-lines=$stride_lines do-timestamp=true \
-
+        ! CDG00Overlay font-scale=20 font-thickness=3 \
         ! videoconvert ! videoscale ! autovideosink sync=false"
     
     print_status "Pipeline: $pipeline"
@@ -163,7 +164,7 @@ main() {
     echo
     
     # Run imagefilter test with default parameters
-    test_msfsrc_imagefilter 2048 64 128
+    test_msfsrc_imagefilter 4096 128 128
 }
 
 # Run main function
