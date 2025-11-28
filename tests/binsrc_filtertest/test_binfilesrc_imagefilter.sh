@@ -128,7 +128,12 @@ test_msfsrc_imagefilter() {
     # ! CDG00Overlay font-scale=20 font-thickness=3 \
     local pipeline="CDG00Src location=$DATA_FILE image-height=$image_height stride-lines=$stride_lines do-timestamp=true \
         ! CDG00Overlay font-scale=20 font-thickness=3 \
-        ! videoconvert ! videoscale ! autovideosink sync=false"
+        ! videoconvert \
+        ! videoscale method=nearest-neighbour \
+        ! video/x-raw,width=1024,height=1024 \
+        ! x264enc pass=0 quantizer=0 tune=zerolatency speed-preset=slow bitrate=0 \
+        ! qtmux \
+        ! filesink location=cdg00.mp4"
     
     print_status "Pipeline: $pipeline"
     print_status "Press Ctrl+C to stop the pipeline"
