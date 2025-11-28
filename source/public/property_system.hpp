@@ -19,6 +19,7 @@
 #include <new>
 #include <stdexcept>
 #include <memory>
+#include "msf_meta.hpp"
 
 namespace msf {
 
@@ -31,7 +32,7 @@ enum PropertyType {
 };
 
 // C++17 variant-based class for different value types
-class PropertyValueVariant {
+class MSF_API PropertyValueVariant {
 public:
     // Default constructor creates empty string
     PropertyValueVariant() : data_(std::string{}) {}
@@ -102,7 +103,7 @@ template<typename T>
 using Optional = std::optional<T>;
 
 // Type-safe property value class
-class PropertyValue {
+class MSF_API PropertyValue {
 public:
     PropertyValue() : type_(PROPERTY_TYPE_STRING) {}
     
@@ -191,7 +192,7 @@ inline void PropertyValue::Set<bool>(const bool& value) {
 }
 
 // Property definition structure
-struct PropertyDefinition {
+struct MSF_API PropertyDefinition {
     std::string name;
     PropertyType type;
     PropertyValue default_value;

@@ -37,13 +37,13 @@ namespace msf {
  * 提供线程安全的 meta 注册和管理机制
  * 使用静态方法实现便捷访问
  */
-class MSF_PUBLIC_API MetaFactory {
+class MSF_API MetaFactory {
 public:
     /**
      * @brief 获取单例实例（线程安全）
      * 使用 C++11 magic static 保证线程安全的懒初始化
      */
-    static MSF_PUBLIC_API MetaFactory& GetInstance();
+    static MetaFactory& GetInstance();
     
     /**
      * @brief 注册 meta 类型（线程安全）
@@ -230,15 +230,15 @@ bool MetaFactory::RemoveMetaFromBuffer(GstBuffer* buffer) {
     /* ========== C 层：GStreamer Meta API 类型 ========== */ \
     G_BEGIN_DECLS \
     \
-    MSF_PUBLIC_API GType meta_name##_api_get_type(void); \
-    MSF_PUBLIC_API const GstMetaInfo *meta_name##_get_info(void); \
+    MSF_API GType meta_name##_api_get_type(void); \
+    MSF_API const GstMetaInfo *meta_name##_get_info(void); \
     \
     G_END_DECLS \
     \
     /* ========== C 层：GStreamer Meta 实现 ========== */ \
     \
     /* API 类型注册 */ \
-    MSF_PUBLIC_API GType meta_name##_api_get_type(void) { \
+    MSF_API GType meta_name##_api_get_type(void) { \
         static GType type = 0; \
         if (g_once_init_enter(&type)) { \
             static const gchar *tags[] = { "video", "meta", #meta_name, NULL }; \
@@ -280,7 +280,7 @@ bool MetaFactory::RemoveMetaFromBuffer(GstBuffer* buffer) {
     } \
     \
     /* Meta Info 注册 */ \
-    MSF_PUBLIC_API const GstMetaInfo *meta_name##_get_info(void) { \
+    MSF_API const GstMetaInfo *meta_name##_get_info(void) { \
         static const GstMetaInfo *meta_info = NULL; \
         if (g_once_init_enter(&meta_info)) { \
             const GstMetaInfo *mi = gst_meta_register( \
@@ -297,14 +297,16 @@ bool MetaFactory::RemoveMetaFromBuffer(GstBuffer* buffer) {
     } \
     \
     /* ========== C++ 层：自动注册到 MetaFactory ========== */ \
-    namespace { \
-        struct MSF_PUBLIC_API MetaRegistrar_##meta_name { \
-            MetaRegistrar_##meta_name() { \
-                msf::MetaFactory::RegisterMeta<CppMetaClass>( \
-                    #meta_name, meta_name##_get_info()); \
-            } \
-        }; \
-        static MSF_PUBLIC_API MetaRegistrar_##meta_name meta_registrar_instance_##meta_name; \
+    namespace msf { \
+        namespace meta_registrar{ \
+            struct MetaRegistrar_##meta_name { \
+                MetaRegistrar_##meta_name() { \
+                    msf::MetaFactory::RegisterMeta<CppMetaClass>( \
+                        #meta_name, meta_name##_get_info()); \
+                } \
+            }; \
+            static MetaRegistrar_##meta_name meta_registrar_instance_##meta_name; \
+        } \
     }
 
 #endif /* __META_FACTORY_HPP__ */

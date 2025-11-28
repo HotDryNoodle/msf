@@ -21,7 +21,7 @@ namespace msf {
 /**
  * @brief 跟踪对象结构（POD类型，便于序列化）
  */
-struct MSF_PUBLIC_API TrackingObject {
+struct MSF_API TrackingObject {
     int track_id;           // 跟踪ID
     float bbox[4];          // 边界框 [x, y, width, height]
     float confidence;       // 置信度
@@ -55,7 +55,7 @@ struct MSF_PUBLIC_API TrackingObject {
  * 
  * 多目标跟踪元数据，包含所有跟踪对象的信息
  */
-class MSF_PUBLIC_API MetaTrackingImpl : public IMsfMeta {
+class MSF_API MetaTrackingImpl : public IMsfMeta {
 public:
     // 跟踪对象数量
     size_t tracked_count = 0;

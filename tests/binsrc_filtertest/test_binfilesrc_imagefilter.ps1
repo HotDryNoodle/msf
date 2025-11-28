@@ -110,17 +110,18 @@ if (-not (Test-Path $INSTALL_DIR)) {
 }
 
 Print-Status "Environment variables set:"
+# 保存现场
+$orig_GST=$env:GST_PLUGIN_PATH
+$orig_PATH=$env:PATH
 
 # Set up environment variables
-if ($env:GST_PLUGIN_PATH) {
-    $env:GST_PLUGIN_PATH = "$INSTALL_DIR;$env:GST_PLUGIN_PATH"
-} else {
-    $env:GST_PLUGIN_PATH = $INSTALL_DIR
-}
-Print-Status "  GST_PLUGIN_PATH: $env:GST_PLUGIN_PATH"
+$env:GST_PLUGIN_PATH = $INSTALL_DIR
+$env:PATH="$env:PATH;$INSTALL_DIR"
+Print-Status "  GST_PLUGIN_PATH:$env:GST_PLUGIN_PATH"
+Print-Status "  PATH: $env:PATH"
 
 # Default data file - 使用正斜杠或转义反斜杠
-$DEFAULT_DATA_FILE = "$PROJECT_ROOT/data/20250404142111_A1_0.dat"
+$DEFAULT_DATA_FILE = "$PROJECT_ROOT/data/Hawaii_A1.dat"
 $DATA_FILE = $DEFAULT_DATA_FILE
 
 # Parse command line arguments
@@ -199,7 +200,7 @@ function Test-MsfsrcImagefilter {
     # 修复路径问题：将反斜杠转换为正斜杠，或者使用转义
     $gst_data_file = $DATA_FILE -replace '\\', '/'
     
-    $pipeline = "CDG00Src location=$gst_data_file image-height=$image_height stride-lines=$stride_offset file-format=$file_format do-timestamp=true " +
+    $pipeline = "CDG00Src location=$gst_data_file image-height=$image_height stride-lines=$stride_offset do-timestamp=true " +
                 "! CDG00Overlay font-scale=20 font-thickness=3 " +
                 "! videoconvert ! videoscale ! autovideosink sync=false"
     
@@ -255,7 +256,11 @@ function Main {
     
     # Run imagefilter test with default parameters
     # Default: offset=0, stride=103168, format=CDG0_0(1), threshold=128
-    Test-MsfsrcImagefilter -image_height "4096" -stride_offset "128" -threshold_value "128"
+    Test-MsfsrcImagefilter -image_height "4096" -stride_offset "64" -threshold_value "128"
+
+    # 还原（可选，严谨写法）
+    $env:PATH            = $orig_PATH
+    $env:GST_PLUGIN_PATH = $orig_GST
 }
 
 # Run main function

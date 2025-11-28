@@ -18,11 +18,11 @@
 
 namespace msf {
 
-struct MSF_PUBLIC_API TimeStamp {
+struct MSF_API TimeStamp {
     guint32 sec = 0;
     guint32 usec = 0;
 };
-struct MSF_PUBLIC_API GPSTime{
+struct MSF_API GPSTime{
     guint16 week = 0; 
     guint32 sec = 0;
 };
@@ -30,7 +30,7 @@ struct MSF_PUBLIC_API GPSTime{
 /**
  * @brief 跟踪对象结构（POD类型，便于序列化）
  */
-typedef struct MSF_PUBLIC_API CDG00Parameter {
+typedef struct MSF_API CDG00Parameter {
     // Line information 
     guint8 channel_id{0};    // 通道标识 0X11/0X12
     guint8 strip_num{0};     // 条带号
@@ -51,7 +51,7 @@ typedef struct MSF_PUBLIC_API CDG00Parameter {
  * 
  * 多目标跟踪元数据，包含所有跟踪对象的信息
  */
-class MSF_PUBLIC_API MetaCDG00Impl : public IMsfMeta {
+class MSF_API MetaCDG00Impl : public IMsfMeta {
 public:
      // 跟踪对象列表
     CDG00Parameter params[2];   // 头-尾 参数

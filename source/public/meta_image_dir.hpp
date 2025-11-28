@@ -12,7 +12,7 @@
 
 namespace msf {
 
-class MSF_PUBLIC_API MetaImageDirImpl : public IMsfMeta {
+class MSF_API MetaImageDirImpl : public IMsfMeta {
 public:
     std::string file_path; // Absolute path
     std::string rel_path;  // Relative path from scan root

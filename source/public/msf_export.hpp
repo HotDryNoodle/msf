@@ -14,14 +14,14 @@
     /* Windows MSVC: 需要显式导出符号才能生成 .lib 导入库 */
     #ifdef MSF_PUBLIC_BUILDING
         /* 构建 msfpublic.dll 时：导出符号 */
-        #define MSF_PUBLIC_API __declspec(dllexport)
+        #define MSF_API __declspec(dllexport)
     #else
         /* 使用 msfpublic.dll 时：导入符号 */
-        #define MSF_PUBLIC_API __declspec(dllimport)
+        #define MSF_API __declspec(dllimport)
     #endif
 #else
     /* Linux/macOS GCC/Clang: 使用 visibility 属性 */
-    #define MSF_PUBLIC_API __attribute__((visibility("default")))
+    #define MSF_API __attribute__((visibility("default")))
 #endif
 
 #endif /* MSF_EXPORT_HPP */

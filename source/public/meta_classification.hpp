@@ -12,7 +12,7 @@
 
 namespace msf {
 
-class MSF_PUBLIC_API MetaClassificationImpl : public IMsfMeta {
+class MSF_API MetaClassificationImpl : public IMsfMeta {
 public:
     int class_id = -1;
     std::string label;

@@ -24,7 +24,7 @@ namespace msf {
  * 
  * 遥感图像元数据，包含地理信息、图像属性和传感器信息
  */
-class MSF_PUBLIC_API MetaRsImageImpl : public IMsfMeta {
+class MSF_API MetaRsImageImpl : public IMsfMeta {
 public:
     // 地理变换参数（6参数仿射变换）
     std::array<double, 6> geo_transform{};
