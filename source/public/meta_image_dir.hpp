@@ -5,13 +5,14 @@
 #ifndef __IMAGE_DIR_META_HPP__
 #define __IMAGE_DIR_META_HPP__
 
+#include "msf_export.hpp"
 #include "msf_meta.hpp"
 #include <string>
 #include <cstring>
 
 namespace msf {
 
-class MetaImageDirImpl : public IMsfMeta {
+class MSF_PUBLIC_API MetaImageDirImpl : public IMsfMeta {
 public:
     std::string file_path; // Absolute path
     std::string rel_path;  // Relative path from scan root

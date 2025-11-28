@@ -10,6 +10,7 @@
 #ifndef __META_RSIMAGE_IMPL_HPP__
 #define __META_RSIMAGE_IMPL_HPP__
 
+#include "msf_export.hpp"
 #include "msf_meta.hpp"
 #include <array>
 #include <string>
@@ -23,7 +24,7 @@ namespace msf {
  * 
  * 遥感图像元数据，包含地理信息、图像属性和传感器信息
  */
-class MetaRsImageImpl : public IMsfMeta {
+class MSF_PUBLIC_API MetaRsImageImpl : public IMsfMeta {
 public:
     // 地理变换参数（6参数仿射变换）
     std::array<double, 6> geo_transform{};

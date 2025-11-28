@@ -3,15 +3,16 @@
  */
 #pragma once
 
+#include "msf_export.hpp"
 #include <opencv2/opencv.hpp>
 #include <gst/video/video.h>
 
 namespace msf{
 namespace util{
     
-cv::Mat ConvertGstFrameToMat(GstVideoFrame& frame);
+MSF_PUBLIC_API cv::Mat ConvertGstFrameToMat(GstVideoFrame& frame);
 
-void ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame);
+MSF_PUBLIC_API void ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame);
 
 }
 }

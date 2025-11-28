@@ -5,13 +5,14 @@
 #ifndef __CLASSIFICATION_META_HPP__
 #define __CLASSIFICATION_META_HPP__
 
+#include "msf_export.hpp"
 #include "msf_meta.hpp"
 #include <string>
 #include <cstring>
 
 namespace msf {
 
-class MetaClassificationImpl : public IMsfMeta {
+class MSF_PUBLIC_API MetaClassificationImpl : public IMsfMeta {
 public:
     int class_id = -1;
     std::string label;
