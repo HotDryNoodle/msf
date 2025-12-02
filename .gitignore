@@ -75,6 +75,7 @@ wipe/
 data/
 !data/READE.md
 tests/**/*.mp4
+tests/**/*.webm
 
 # 三方依赖
 subprojects/*

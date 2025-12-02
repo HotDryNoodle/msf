@@ -46,8 +46,6 @@ private:
     torch::jit::script::Module module_;
     at::Device device_;
     std::vector<std::string> labels_;
-    GstVideoInfo input_info_;
-    GstVideoInfo output_info_;
     bool model_loaded_ = false;
 };
 

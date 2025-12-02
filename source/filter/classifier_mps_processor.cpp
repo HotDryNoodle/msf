@@ -36,9 +36,6 @@ ClassifierMpsProcessor::ClassifierMpsProcessor()
       input_size_(224),
       use_mps_(true),
       device_(at::kCPU) {
-    
-    gst_video_info_init(&input_info_);
-    gst_video_info_init(&output_info_);
 }
 
 GstFlowReturn ClassifierMpsProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) {
@@ -95,25 +92,13 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrame(GstVideoFrame& in_frame, GstV
         if (!MetaFactory::AddMetaToBuffer(out_frame.buffer, cls_meta)) {
             GST_WARNING("Failed to add ClassificationMeta");
         }
-        
-        // 7. Copy image to out_frame (passthrough image)
-        // If in_frame != out_frame buffer, we need to copy.
-        // Or if ConvertMatToGstFrame does it.
-        // If we didn't modify image, we should just copy input to output if they differ.
-        // Since we want to push to sink, we just pass it through.
-        // ConvertMatToGstFrame(input_image, out_frame); // This copies back.
-        
-        // Optimization: If we don't modify image, just copy buffer memory or assume base class handles it?
-        // AlgorithmElement typically handles buffer allocation.
-        // Here we just draw nothing, so we can just copy.
-        ConvertMatToGstFrame(input_image, out_frame);
-
+        // 拷贝
+        gst_video_frame_copy(&out_frame, &in_frame);
+        return GST_FLOW_OK;
     } catch (const std::exception& e) {
         GST_ERROR("Inference failed: %s", e.what());
         return GST_FLOW_ERROR;
     }
-
-    return GST_FLOW_OK;
 }
 
 GstFlowReturn ClassifierMpsProcessor::ProcessFrameIp(GstVideoFrame& frame) {
@@ -182,8 +167,8 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrameIp(GstVideoFrame& frame) {
 }
 
 bool ClassifierMpsProcessor::SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) {
-    input_info_ = in_info;
-    output_info_ = out_info;
+    // Ensure output format matches input format (passthrough)
+    out_info = in_info;
     return true;
 }
 
@@ -240,15 +225,11 @@ at::Tensor ClassifierMpsProcessor::PreprocessImage(const cv::Mat& image) {
     cv::resize(image, resized, cv::Size(input_size_, input_size_));
     
     cv::Mat rgb;
-    if (image.channels() == 3) {
-        // Assuming input is BGR (OpenCV default)
-        // But GstFrame might be RGB or BGR depending on caps.
-        // ConvertGstFrameToMat handles that to BGR.
+    if (image.channels() == 1) {
         // Model usually expects RGB.
-        cv::cvtColor(resized, rgb, cv::COLOR_BGR2RGB);
-    } else {
         cv::cvtColor(resized, rgb, cv::COLOR_GRAY2RGB);
     }
+    else { rgb = resized; }
     
     rgb.convertTo(rgb, CV_32F, 1.0 / 255.0);
     
@@ -272,12 +253,11 @@ cv::Mat ClassifierMpsProcessor::ConvertGstFrameToMat(GstVideoFrame& frame) {
     
     cv::Mat result;
     if (format == GST_VIDEO_FORMAT_RGB) {
-        cv::Mat rgb(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-        cv::cvtColor(rgb, result, cv::COLOR_RGB2BGR);
-    } else if (format == GST_VIDEO_FORMAT_BGR) {
-        result = cv::Mat(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0)).clone();
+        result = cv::Mat(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
+    } else if (format == GST_VIDEO_FORMAT_GRAY8) {
+        result = cv::Mat(height, width, CV_8UC1, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
     } else {
-        // Handle GRAY8 etc if needed
+        // Handle other formats if needed
         result = cv::Mat::zeros(height, width, CV_8UC3);
     }
     return result;
@@ -294,6 +274,16 @@ void ClassifierMpsProcessor::ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFr
     } else if (format == GST_VIDEO_FORMAT_BGR) {
         cv::Mat dst(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
         mat.copyTo(dst);
+    } else if (format == GST_VIDEO_FORMAT_GRAY8) {
+        cv::Mat dst(height, width, CV_8UC1, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
+        // If mat is grayscale, copy directly; if color, convert to grayscale
+        if (mat.channels() == 1) {
+            mat.copyTo(dst);
+        } else {
+            cv::Mat gray;
+            cv::cvtColor(mat, gray, cv::COLOR_BGR2GRAY);
+            gray.copyTo(dst);
+        }
     }
 }
 

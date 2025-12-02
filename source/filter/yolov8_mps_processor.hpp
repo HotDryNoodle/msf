@@ -52,11 +52,6 @@ public:
     PropertyDefinitions GetPropertyDefinitions() const override;
     bool SetProperty(const std::string& name, const PropertyValue& value) override;
     PropertyValue GetProperty(const std::string& name) const override;
-    
-protected:
-    // Video info accessors
-    const GstVideoInfo& GetInputInfo() const { return input_info_; }
-    const GstVideoInfo& GetOutputInfo() const { return output_info_; }
 
 private:
     // YOLOv8 algorithm parameters
@@ -70,10 +65,6 @@ private:
     // Statistics
     uint64_t detected_objects_;
     uint64_t processed_frames_;
-    
-    // Video info
-    GstVideoInfo input_info_;
-    GstVideoInfo output_info_;
     
     // YOLOv8 model components
     torch::jit::script::Module module_;

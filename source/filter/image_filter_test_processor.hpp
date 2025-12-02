@@ -46,11 +46,6 @@ public:
     bool SetProperty(const std::string& name, const PropertyValue& value) override;
     PropertyValue GetProperty(const std::string& name) const override;
 
-protected:
-    // Video info accessors
-    const GstVideoInfo& GetInputInfo() const { return input_info_; }
-    const GstVideoInfo& GetOutputInfo() const { return output_info_; }
-
 private:
     // Algorithm parameters
     uint32_t threshold_value_;
@@ -61,10 +56,6 @@ private:
     uint64_t pixels_above_threshold_;
     uint64_t pixels_below_threshold_;
     float threshold_ratio_;
-    
-    // Video info
-    GstVideoInfo input_info_;
-    GstVideoInfo output_info_;
     
     // State
     uint64_t processed_frames_;

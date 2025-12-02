@@ -127,10 +127,6 @@ class YolovXProcessor : public IAlgorithmProcessor {
     uint32_t    streamNum_;
     std::string model_path_;
 
-    // Video info
-    GstVideoInfo input_info_;
-    GstVideoInfo output_info_;
-
   public:
     // protect preProcExit flag
     std::mutex mtxPreProcExit_;

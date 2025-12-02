@@ -126,14 +126,13 @@ test_msfsrc_imagefilter() {
     print_status "  Threshold value: $threshold_value"
     # ! ImageFilterTest threshold-value=100 invert-result=true threshold-type=1 \
     # ! CDG00Overlay font-scale=20 font-thickness=3 \
-    local pipeline="CDG00Src location=$DATA_FILE image-height=$image_height stride-lines=$stride_lines do-timestamp=true \
+
+    local pipeline="CDG00Src location=$DATA_FILE image-height=$image_height stride-lines=$stride_lines fps=30 do-timestamp=true \
         ! CDG00Overlay font-scale=20 font-thickness=3 \
         ! videoconvert \
-        ! videoscale method=nearest-neighbour \
-        ! video/x-raw,width=1024,height=1024 \
-        ! x264enc pass=0 quantizer=0 tune=zerolatency speed-preset=slow bitrate=0 \
-        ! qtmux \
-        ! filesink location=cdg00.mp4"
+        ! vp9enc target-bitrate=100000000 deadline=1000000 cpu-used=4 tuning=ssim \
+        ! webmmux \
+        ! filesink location=cdg00_vp9.webm"
     
     print_status "Pipeline: $pipeline"
     print_status "Press Ctrl+C to stop the pipeline"
@@ -169,7 +168,7 @@ main() {
     echo
     
     # Run imagefilter test with default parameters
-    test_msfsrc_imagefilter 4096 128 128
+    test_msfsrc_imagefilter 4096 64 128
 }
 
 # Run main function

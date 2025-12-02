@@ -56,11 +56,6 @@ class ClassifierLynxiProcessor : public IAlgorithmProcessor {
     bool SetProperty(const std::string& name, const PropertyValue& value) override;
     PropertyValue GetProperty(const std::string& name) const override;
 
-protected:
-    // Video info accessors
-    const GstVideoInfo& GetInputInfo() const { return input_info_; }
-    const GstVideoInfo& GetOutputInfo() const { return output_info_; }
-
   private:
     // Algorithm parameters
     std::string model_path_;      // classifier model path
@@ -77,10 +72,6 @@ protected:
     lynsdk::Model* model_ = nullptr;
     // Labels
     std::vector<std::string> labels_;
-
-    // Video info
-    GstVideoInfo input_info_;
-    GstVideoInfo output_info_;
 
     // Core algorithm methods
     bool InitializeModels();

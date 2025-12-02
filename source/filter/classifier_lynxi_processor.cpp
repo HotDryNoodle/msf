@@ -45,16 +45,13 @@ ClassifierLynxiProcessor::ClassifierLynxiProcessor()
       device_id_(0),
       send_stream_(nullptr),
       recv_stream_(nullptr),
-      model_(nullptr) {
-    
-    gst_video_info_init(&input_info_);
-    gst_video_info_init(&output_info_);
-}
+      model_(nullptr) { }
 
 bool ClassifierLynxiProcessor::SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) {
-    input_info_ = in_info;
-    output_info_ = out_info;
-    return true;
+    if (GST_VIDEO_INFO_FORMAT(&in_info) == GST_VIDEO_INFO_FORMAT(&out_info)) {
+        return true;
+    }
+    else return false;
 }
 
 bool ClassifierLynxiProcessor::InitializeModels() {
@@ -181,15 +178,19 @@ void ClassifierLynxiProcessor::LoadLabels() {
 void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image, lynsdk::LynData& input_data) {
     cv::Mat processed_image;
     
+    // Get input image channels (1 or 3)
+    int channels = image.channels();
+    int mat_type = (channels == 1) ? CV_8UC1 : CV_8UC3;
+    
     switch (pre_process_type_) {
         case PreProcessType::RESIZE: {
-            // Simple resize to input_size x input_size
+            // Simple resize to input_size x input_size (preserves channels)
             cv::resize(image, processed_image, cv::Size(input_size_, input_size_));
             break;
         }
         case PreProcessType::PADDING: {
             // Not typically used for classification, but keep for compatibility
-            processed_image = cv::Mat::zeros(input_size_, input_size_, CV_8UC3);
+            processed_image = cv::Mat::zeros(input_size_, input_size_, mat_type);
             int pad_x = (input_size_ - image.cols) / 2;
             int pad_y = (input_size_ - image.rows) / 2;
             if (pad_x >= 0 && pad_y >= 0 && image.cols <= input_size_ && image.rows <= input_size_) {
@@ -210,15 +211,15 @@ void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image,
             cv::Mat resized_image;
             cv::resize(image, resized_image, cv::Size(new_width, new_height));
             
-            // Create padded image
-            processed_image = cv::Mat::zeros(input_size_, input_size_, CV_8UC3);
+            // Create padded image (preserves channels)
+            processed_image = cv::Mat::zeros(input_size_, input_size_, mat_type);
             int pad_x = (input_size_ - new_width) / 2;
             int pad_y = (input_size_ - new_height) / 2;
             resized_image.copyTo(processed_image(cv::Rect(pad_x, pad_y, new_width, new_height)));
             break;
         }
         default: {
-            // Default to resize
+            // Default to resize (preserves channels)
             cv::resize(image, processed_image, cv::Size(input_size_, input_size_));
             break;
         }
@@ -226,11 +227,11 @@ void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image,
     
     // Copy data to Lynxi device memory
     // Lynxi expects data in HWC format (height, width, channels)
-    size_t image_size = input_size_ * input_size_ * 3;
+    size_t image_size = input_size_ * input_size_ * channels;
     lynMemcpy(input_data.pointer(), processed_image.ptr(), image_size, ClientToServer);
     
-    GST_DEBUG("Classification preprocessing: original=%dx%d, processed=%dx%d, type=%d",
-              image.cols, image.rows, input_size_, input_size_, static_cast<int>(pre_process_type_));
+    GST_DEBUG("Classification preprocessing: original=%dx%dx%d, processed=%dx%dx%d, type=%d",
+              image.cols, image.rows, channels, input_size_, input_size_, channels, static_cast<int>(pre_process_type_));
 }
 
 ClassifierLynxiProcessor::ClassificationResult 
@@ -257,40 +258,20 @@ ClassifierLynxiProcessor::PostprocessForClassification(lynsdk::LynData& output_d
     // Read output data - assuming int16_t (half float) format
     const int16_t* output_ptr = reinterpret_cast<const int16_t*>(cpu_output.pointer());
     
-    // Convert half float to float and compute softmax
-    std::vector<float> logits(num_classes);
-    float max_logit = -std::numeric_limits<float>::max();
-    
-    // First pass: convert and find max for numerical stability
-    for (size_t i = 0; i < num_classes; ++i) {
-        float val = COMMON::half2float(output_ptr[i]);
-        logits[i] = val;
-        if (val > max_logit) {
-            max_logit = val;
-        }
-    }
-    
-    // Second pass: compute exp(x - max) for softmax
-    std::vector<float> exp_logits(num_classes);
-    float sum_exp = 0.0f;
-    for (size_t i = 0; i < num_classes; ++i) {
-        exp_logits[i] = std::exp(logits[i] - max_logit);
-        sum_exp += exp_logits[i];
-    }
-    
-    // Third pass: normalize and find argmax
-    float max_prob = 0.0f;
+    // Convert half float to float and find max (output is already confidence, no softmax needed)
+    float max_confidence = -std::numeric_limits<float>::max();
     int max_idx = 0;
+    
     for (size_t i = 0; i < num_classes; ++i) {
-        float prob = exp_logits[i] / sum_exp;
-        if (prob > max_prob) {
-            max_prob = prob;
+        float confidence = COMMON::half2float(output_ptr[i]);
+        if (confidence > max_confidence) {
+            max_confidence = confidence;
             max_idx = static_cast<int>(i);
         }
     }
     
     result.class_id = max_idx;
-    result.confidence = max_prob;
+    result.confidence = max_confidence;
     
     // Get label from labels_ vector
     if (max_idx >= 0 && max_idx < static_cast<int>(labels_.size())) {
@@ -328,7 +309,7 @@ GstFlowReturn ClassifierLynxiProcessor::ProcessFrame(GstVideoFrame& in_frame, Gs
         send_stream_->wait();
         recv_stream_->wait();
         
-        // 4. Postprocess (Softmax + Argmax)
+        // 4. Postprocess (Argmax - output is already confidence)
         ClassificationResult result = PostprocessForClassification(output_data);
         
         GST_DEBUG("Classified: %d (%s), confidence: %.4f", 
@@ -378,7 +359,7 @@ GstFlowReturn ClassifierLynxiProcessor::ProcessFrameIp(GstVideoFrame& frame) {
         send_stream_->wait();
         recv_stream_->wait();
         
-        // 4. Postprocess (Softmax + Argmax)
+        // 4. Postprocess (Argmax - output is already confidence)
         ClassificationResult result = PostprocessForClassification(output_data);
         
         GST_DEBUG("Classified: %d (%s), confidence: %.4f", 

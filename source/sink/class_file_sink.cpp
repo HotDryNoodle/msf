@@ -89,7 +89,7 @@ static void class_file_sink_class_init(ClassFileSinkClass *klass) {
 
     static GstStaticPadTemplate sink_template = GST_STATIC_PAD_TEMPLATE("sink",
         GST_PAD_SINK, GST_PAD_ALWAYS,
-        GST_STATIC_CAPS("video/x-raw, format=RGB, width=[1,MAX], height=[1,MAX]"));
+        GST_STATIC_CAPS("video/x-raw, format=(string){GRAY8, RGB}, width=[1,MAX], height=[1,MAX]"));
     
     gst_element_class_add_static_pad_template(element_class, &sink_template);
 

@@ -409,16 +409,10 @@ GstFlowReturn YolovXProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
 }
 
 bool YolovXProcessor::SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) {
-    // Copy input/output info
-    input_info_  = in_info;
-    output_info_ = out_info;
-
-    GST_DEBUG("Video info configured: %dx%d, format=%s",
-              GST_VIDEO_INFO_WIDTH(&input_info_),
-              GST_VIDEO_INFO_HEIGHT(&input_info_),
-              gst_video_format_to_string(GST_VIDEO_INFO_FORMAT(&input_info_)));
-
-    return true;
+    if (GST_VIDEO_INFO_FORMAT(&in_info) == GST_VIDEO_INFO_FORMAT(&out_info)) {
+        return true;
+    }
+    else return false;
 }
 
 // Property management methods (New property system)
