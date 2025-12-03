@@ -130,7 +130,7 @@ test_msfsrc_imagefilter() {
     local pipeline="CDG00Src location=$DATA_FILE image-height=$image_height stride-lines=$stride_lines fps=30 do-timestamp=true \
         ! CDG00Overlay font-scale=20 font-thickness=3 \
         ! videoconvert \
-        ! vp9enc target-bitrate=100000000 deadline=1000000 cpu-used=4 tuning=ssim \
+        ! vp9enc target-bitrate=25000000 deadline=1000000 cpu-used=4 \
         ! webmmux \
         ! filesink location=cdg00_vp9.webm"
     
@@ -168,7 +168,7 @@ main() {
     echo
     
     # Run imagefilter test with default parameters
-    test_msfsrc_imagefilter 4096 64 128
+    test_msfsrc_imagefilter 4096 128 128
 }
 
 # Run main function

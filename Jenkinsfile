@@ -125,11 +125,11 @@ pipeline {
                     fi
                     
                     # 进入目标目录
-                    cd tests/mp4_filter
+                    cd tests/binsrc_filtertest
 
                     # 运行测试程序
-                    echo "运行测试程序: ./mp4_filter.sh"
-                    ./mp4_filter.sh
+                    echo "运行测试程序: ./test_binfilesrc_imagefilter.sh"
+                    ./test_binfilesrc_imagefilter.sh -f ../../data/CDG-1_20250327223330_4036_A1.dat
                     
                     if [ $? -eq 0 ]; then
                         echo "✓ 测试程序 mp4_filter.sh 执行成功"
@@ -144,7 +144,7 @@ pipeline {
             post {
                 success {
                     // 测试通过后，把“最终”产物收走
-                    archiveArtifacts artifacts: 'tests/mp4_filter/*.mp4',
+                    archiveArtifacts artifacts: 'tests/binsrc_filtertest/*.webm',
                                 fingerprint: true,
                                 allowEmptyArchive: false
                 }
