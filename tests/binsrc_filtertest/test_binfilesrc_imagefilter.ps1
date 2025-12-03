@@ -181,7 +181,7 @@ if (-not (Test-Path $DATA_FILE)) {
 Print-Status "Using data file: $DATA_FILE"
 
 # Set up environment variables
-$env:GST_DEBUG = "*:WARNING,CDG00Src:4,rsrawsrc:4,ImageFilterTest:3,basesrc:4"
+$env:GST_DEBUG = "*:WARNING,default:FIXME,basesrc:4"
 Print-Status "  GST_DEBUG: $env:GST_DEBUG"
 
 # Function to test msfsrc with imagefilter
@@ -200,7 +200,7 @@ function Test-MsfsrcImagefilter {
     # 修复路径问题：将反斜杠转换为正斜杠，或者使用转义
     $gst_data_file = $DATA_FILE -replace '\\', '/'
     
-    $pipeline = "CDG00Src location=$gst_data_file image-height=$image_height stride-lines=$stride_offset do-timestamp=true " +
+    $pipeline = "CDG00Src location=$gst_data_file image-height=$image_height stride-lines=$stride_offset fps=30 do-timestamp=true " +
                 "! CDG00Overlay font-scale=20 font-thickness=3 " +
                 "! videoconvert ! videoscale ! autovideosink sync=false"
     

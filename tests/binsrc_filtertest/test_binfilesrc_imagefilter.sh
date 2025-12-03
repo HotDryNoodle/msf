@@ -65,7 +65,13 @@ print_status "Environment variables set:"
 # Set up environment variables
 export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
+
 export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
+print_status "LD_LIBRARY_PATH: $LD_LIBRARY_PATH"
+
+# Set up environment variables
+export GST_DEBUG="*:WARNING,default:FIXME"
+print_status "  GST_DEBUG: $GST_DEBUG"
 
 # Default data file
 DEFAULT_DATA_FILE="$PROJECT_ROOT/data/20250404142111_A1_0.dat"
@@ -110,11 +116,6 @@ if [ ! -f "$DATA_FILE" ]; then
 fi
 
 print_status "Using data file: $DATA_FILE"
-
-# Set up environment variables
-export GST_DEBUG="*:WARNING,CDG00Src:4,imagefiltertest:3,basesrc:4"
-print_status "  GST_DEBUG: $GST_DEBUG"
-
 # Function to test msfsrc with imagefilter
 test_msfsrc_imagefilter() {
     local image_height="$1"

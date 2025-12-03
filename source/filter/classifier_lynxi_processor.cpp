@@ -19,10 +19,10 @@
 // Define GST element
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
     msf::ClassifierLynxiProcessor,
-    "ImgClassifierLynxi",
-    ImgClassifierLynxi,
-    img_classifier_lynxi,
-    IMG_CLASSIFIER_LYNXI,
+    "ImgClassifier",
+    ImgClassifier,
+    img_classifier,
+    IMG_CLASSIFIER,
     "Image Classifier (Lynxi)",
     "Filter/Video/Classifier",
     "Image classification with Lynxi NPU acceleration",
@@ -177,26 +177,38 @@ void ClassifierLynxiProcessor::LoadLabels() {
 
 void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image, lynsdk::LynData& input_data) {
     cv::Mat processed_image;
+    const auto& model_desc = model_->get_model_desc();
     
-    // Get input image channels (1 or 3)
-    int channels = image.channels();
-    int mat_type = (channels == 1) ? CV_8UC1 : CV_8UC3;
-    
+    // Get input image channels (1 or 3) model_desc.input[0].dims[3]
+    int input_channels = image.channels();
+    int out_type = CV_8UC3;     //defalut type
+    if(model_desc.input[0].dims.size() >= 4){
+        out_type = (model_desc.input[0].dims[3] == 1) ? CV_8UC1 : CV_8UC3;
+    }
+    cv::Mat img_channel_adapt;
+    // 通道数不对要进行匹配
+    if( input_channels != CV_MAT_CN(out_type) ){
+        cv::cvtColor(image, img_channel_adapt, CV_MAT_CN(out_type) == 1 ? cv::COLOR_BGR2GRAY : cv::COLOR_GRAY2RGB);
+    }
+    else{
+        img_channel_adapt = image;
+    }
+
     switch (pre_process_type_) {
         case PreProcessType::RESIZE: {
             // Simple resize to input_size x input_size (preserves channels)
-            cv::resize(image, processed_image, cv::Size(input_size_, input_size_));
+            cv::resize(img_channel_adapt, processed_image, cv::Size(input_size_, input_size_));
             break;
         }
         case PreProcessType::PADDING: {
             // Not typically used for classification, but keep for compatibility
-            processed_image = cv::Mat::zeros(input_size_, input_size_, mat_type);
+            processed_image = cv::Mat::zeros(input_size_, input_size_, out_type);
             int pad_x = (input_size_ - image.cols) / 2;
             int pad_y = (input_size_ - image.rows) / 2;
             if (pad_x >= 0 && pad_y >= 0 && image.cols <= input_size_ && image.rows <= input_size_) {
-                image.copyTo(processed_image(cv::Rect(pad_x, pad_y, image.cols, image.rows)));
+                img_channel_adapt.copyTo(processed_image(cv::Rect(pad_x, pad_y, image.cols, image.rows)));
             } else {
-                cv::resize(image, processed_image, cv::Size(input_size_, input_size_));
+                cv::resize(img_channel_adapt, processed_image, cv::Size(input_size_, input_size_));
             }
             break;
         }
@@ -209,10 +221,10 @@ void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image,
             int new_height = static_cast<int>(image.rows * scale);
             
             cv::Mat resized_image;
-            cv::resize(image, resized_image, cv::Size(new_width, new_height));
+            cv::resize(img_channel_adapt, resized_image, cv::Size(new_width, new_height));
             
             // Create padded image (preserves channels)
-            processed_image = cv::Mat::zeros(input_size_, input_size_, mat_type);
+            processed_image = cv::Mat::zeros(input_size_, input_size_, out_type);
             int pad_x = (input_size_ - new_width) / 2;
             int pad_y = (input_size_ - new_height) / 2;
             resized_image.copyTo(processed_image(cv::Rect(pad_x, pad_y, new_width, new_height)));
@@ -220,18 +232,18 @@ void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image,
         }
         default: {
             // Default to resize (preserves channels)
-            cv::resize(image, processed_image, cv::Size(input_size_, input_size_));
+            cv::resize(img_channel_adapt, processed_image, cv::Size(input_size_, input_size_));
             break;
         }
     }
     
     // Copy data to Lynxi device memory
     // Lynxi expects data in HWC format (height, width, channels)
-    size_t image_size = input_size_ * input_size_ * channels;
+    size_t image_size = input_size_ * input_size_ * CV_MAT_CN(out_type);
     lynMemcpy(input_data.pointer(), processed_image.ptr(), image_size, ClientToServer);
     
-    GST_DEBUG("Classification preprocessing: original=%dx%dx%d, processed=%dx%dx%d, type=%d",
-              image.cols, image.rows, channels, input_size_, input_size_, channels, static_cast<int>(pre_process_type_));
+    GST_INFO("Classification preprocessing: original=%dx%dx%d, processed=%dx%dx%d, type=%d",
+                image.cols, image.rows, input_channels, input_size_, input_size_, CV_MAT_CN(out_type), static_cast<int>(pre_process_type_));
 }
 
 ClassifierLynxiProcessor::ClassificationResult 

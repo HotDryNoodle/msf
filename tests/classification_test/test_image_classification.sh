@@ -35,34 +35,18 @@ fi
 export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
 print_status "GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 
+export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
+print_status "LD_LIBRARY_PATH: $LD_LIBRARY_PATH"
+
+# Set up environment variables
+export GST_DEBUG="*:WARNING,default:FIXME"
+print_status "  GST_DEBUG: $GST_DEBUG"
+
 # Test Config
 INPUT_DIR="${PROJECT_ROOT}/data/classification"
 OUTPUT_DIR="${PROJECT_ROOT}/output_classes"
 MODEL_PATH="${PROJECT_ROOT}/data/mobilenet/mobilenet_v2.torchscript"
 LABELS_FILE="${PROJECT_ROOT}/data/mobilenet/imagenet_classes.txt"
-
-# Validate input files
-if [ ! -d "$INPUT_DIR" ]; then
-    print_error "Input directory not found: $INPUT_DIR"
-    print_status "Please ensure test images are in: $INPUT_DIR"
-    exit 1
-fi
-
-# Count test images
-IMAGE_COUNT=$(find "$INPUT_DIR" -maxdepth 1 -type f \( -name "*.jpg" -o -name "*.png" -o -name "*.jpeg" \) 2>/dev/null | wc -l | tr -d ' ')
-if [ "$IMAGE_COUNT" -eq 0 ]; then
-    print_error "No test images found in: $INPUT_DIR"
-    print_status "Please add test images (jpg/png/jpeg) to the input directory"
-    exit 1
-fi
-print_status "Found $IMAGE_COUNT test images in input directory"
-
-# Validate model file
-if [ ! -f "$MODEL_PATH" ]; then
-    print_error "Model file not found: $MODEL_PATH"
-    exit 1
-fi
-print_status "Model file: $MODEL_PATH"
 
 # Validate labels file
 if [ ! -f "$LABELS_FILE" ]; then
@@ -101,7 +85,7 @@ print_status "Output: $OUTPUT_DIR"
 # Note: We assume 'videoconvert' is needed to ensure format compatibility if src and filter mismatch
 PIPELINE="ImgScanSrc directory=${INPUT_DIR} recursive=false extensions=jpg,png,jpeg ! \
           videoconvert ! \
-          ImgClassifier model-path=${MODEL_PATH} labels-file=${LABELS_FILE} input-size=224 use-mps=true ! \
+          ImgClassifier model-path=${MODEL_PATH} labels-file=${LABELS_FILE} ! \
           ClassFileSink output-directory=${OUTPUT_DIR} preserve-path=false"
 
 print_status "Pipeline command:"
