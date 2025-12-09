@@ -17,7 +17,8 @@ msf_sink_plugin = library('gstmsfsinks',
     msf_dependencies['gst_dep'],
     msf_dependencies['gst_base_dep'],
     msf_dependencies['gst_video_dep'],
-    module_dependencies['msf_public_dep']
+    module_dependencies['msf_public_dep'],
+    msf_dependencies['opencv_dep']
   ],
   install : true,
   install_dir : join_paths(meson.project_source_root(), 

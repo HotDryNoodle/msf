@@ -44,7 +44,8 @@ if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and 
     processor_sources += files([
         'yolov8_mps_processor.cpp',
         'deepsort_mps_processor.cpp',
-        'classifier_mps_processor.cpp'
+        'classifier_mps_processor.cpp',
+        'yoloseg_mps_processor.cpp'
     ]) + deepsort_sources
 
     # 添加必要的依赖（确保不重复添加）
@@ -65,7 +66,8 @@ if  project_config.has('HAVE_LYNXI') and project_config.get('HAVE_LYNXI')
     processor_sources += files([
         'yolox_lynxi_processor.cpp',
         'deepsort_lynxi_processor.cpp',
-        'classifier_lynxi_processor.cpp'
+        'classifier_lynxi_processor.cpp',
+        'yoloseg_lynxi_processor.cpp'
     
     ]) + deepsort_sources
 
