@@ -72,10 +72,6 @@ class YoloSegLynxiProcessor : public IAlgorithmProcessor {
     bool InitializeModel();
     // 清理资源
     void Close();
-    // 将Gst帧转换为BGR Mat
-    cv::Mat ConvertGstFrameToBgr(GstVideoFrame& frame);
-    // 将Mat写回Gst帧
-    void ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame);
     // 图像预处理
     PreprocessResult PreprocessImage(const cv::Mat& image,
                                      lynsdk::LynData& input_data);

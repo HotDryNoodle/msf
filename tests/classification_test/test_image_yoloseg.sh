@@ -83,7 +83,7 @@ mkdir -p "$OUTPUT_DIR"
 
 # Check elements
 print_status "Checking GStreamer elements..."
-for elem in ImgScanSrc YoloSegMps videoconvert ClassFileSink; do
+for elem in ImgScanSrc YoloSegV8 videoconvert ClassFileSink; do
     if ! gst-inspect-1.0 "$elem" &>/dev/null; then
         print_error "Element not found: $elem"
         exit 1
@@ -99,7 +99,7 @@ print_status "Output dir: $OUTPUT_DIR"
 
 PIPELINE="ImgScanSrc directory=${INPUT_DIR} recursive=false extensions=jpg,png,jpeg ! \
           videoconvert ! \
-          YoloSegMps model-path=${MODEL_PATH} effect=${EFFECT_MODE} use-mps=true ! \
+          YoloSegV8 model-path=${MODEL_PATH} effect=${EFFECT_MODE} ! \
           ClassFileSink output-directory=${OUTPUT_DIR} write-buffer=true preserve-path=false"
 
 print_status "Pipeline command:"

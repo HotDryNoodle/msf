@@ -9,12 +9,25 @@ fi
 issue=$1
 desc=$2
 
-# 1. 去掉首尾空白，把英文冒号换成连字符
-# 2. 用 iconv 把中文标点/空格转成英文空格（可选）
-# 3. 统一把空白序列压缩成单个 '-'，去掉首尾 '-'
-safe_desc=$(echo "$desc" \
-  | tr ':' '-' \
-  | sed -E 's/[[:space:]]+/-/g; s/^-+|-+$//g')
+# 先把输入变量 $desc 处理成 $safe_desc
+safe_desc=$(
+printf '%s' "$desc" \
+  | tr '[:upper:]' '[:lower:]' \
+  | iconv -t utf-8 -c 2>/dev/null \
+  | sed -e 's/[:：]/-/g' \
+        -e 's/[ \t][ \t]*/-/g' \
+        -e 's/[;；]/-/g' \
+        -e 's/[~\^*?\\[\]]//g' \
+        -e 's/@{/@_/g' \
+        -e 's/\.\././g' \
+        -e 's/^\.//g; s/\.$//g' \
+        -e 's/^\///g; s/\/$//g' \
+        -e 's/\/{2,}/\//g' \
+        -e 's/^-\+\|-$//g'
+)
+
+# 6. 长度截断（留 50 字节给远程前缀仍安全）
+(( ${#safe_desc} > 200 )) && safe_desc="${safe_desc:0:200}"
 
 # 如果处理后为空，兜底用 issue 号
 if [[ -z $safe_desc ]]; then

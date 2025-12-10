@@ -17,8 +17,8 @@
 // 注册 GStreamer 元素
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
     msf::YoloSegLynxiProcessor,
-    "YoloSegLynxi",
-    YoloSegLynxi,
+    "YoloSegV8",
+    YoloSegV8,
     yoloseg_lynxi,
     YOLOSEG_LYNXI,
     "YOLOv8 Segmentation (Lynxi)",
@@ -63,9 +63,10 @@ GstFlowReturn YoloSegLynxiProcessor::ProcessFrame(GstVideoFrame& in_frame,
     if (!model_initialized_ && !InitializeModel()) { return GST_FLOW_ERROR; }
 
     try {
-        cv::Mat input_image = ConvertGstFrameToBgr(in_frame);
+        cv::Mat input_image = util::ConvertGstFrameToMat(in_frame);
 
         lynsdk::LynData input_data(model_->get_inputs_size(), 1);
+
         PreprocessResult prep = PreprocessImage(input_image, input_data);
 
         lynsdk::LynData output_data(model_->get_outputs_size(), 1);
@@ -90,7 +91,7 @@ GstFlowReturn YoloSegLynxiProcessor::ProcessFrame(GstVideoFrame& in_frame,
             cv::bitwise_and(input_image, input_image, output_mat, combined);
         }
 
-        ConvertMatToGstFrame(output_mat, out_frame);
+        util::ConvertMatToGstFrame(output_mat, out_frame);
     } catch (const std::exception& e) {
         GST_ERROR("YoloSegLynxi processing failed: %s", e.what());
         return GST_FLOW_ERROR;
@@ -101,17 +102,17 @@ GstFlowReturn YoloSegLynxiProcessor::ProcessFrame(GstVideoFrame& in_frame,
 
 // 就地处理单帧
 GstFlowReturn YoloSegLynxiProcessor::ProcessFrameIp(GstVideoFrame& frame) {
-    if (!allow_in_place_) { return GST_FLOW_NOT_SUPPORTED; }
+    // if (!allow_in_place_) { return GST_FLOW_NOT_SUPPORTED; }
     if (!model_initialized_ && !InitializeModel()) { return GST_FLOW_ERROR; }
 
     try {
-        cv::Mat input_image = ConvertGstFrameToBgr(frame);
+        cv::Mat input_image = util::ConvertGstFrameToMat(frame);
 
         lynsdk::LynData input_data(model_->get_inputs_size(), 1);
+        
         PreprocessResult prep = PreprocessImage(input_image, input_data);
 
         lynsdk::LynData output_data(model_->get_outputs_size(), 1);
-
         Environment::GetInstance()->setContext(device_id_);
         model_->predict(*send_stream_, *recv_stream_, input_data, output_data);
         send_stream_->wait();
@@ -132,7 +133,7 @@ GstFlowReturn YoloSegLynxiProcessor::ProcessFrameIp(GstVideoFrame& frame) {
             cv::bitwise_and(input_image, input_image, output_mat, combined);
         }
 
-        ConvertMatToGstFrame(output_mat, frame);
+        util::ConvertMatToGstFrame(output_mat, frame);
     } catch (const std::exception& e) {
         GST_ERROR("YoloSegLynxi in-place processing failed: %s", e.what());
         return GST_FLOW_ERROR;
@@ -144,35 +145,39 @@ GstFlowReturn YoloSegLynxiProcessor::ProcessFrameIp(GstVideoFrame& frame) {
 // 配置输入输出信息
 bool YoloSegLynxiProcessor::SetInfo(GstVideoInfo& in_info,
                                     GstVideoInfo& out_info) {
-    GstVideoFormat in_format = GST_VIDEO_INFO_FORMAT(&in_info);
-    out_info                 = in_info;
-    allow_in_place_          = false;
+    // GstVideoFormat in_format = GST_VIDEO_INFO_FORMAT(&in_info);
+    // out_info                 = in_info;
+    // allow_in_place_          = false;
 
-    if (effect_mode_ == SegEffectMode::ShowMask) {
-        if (in_format == GST_VIDEO_FORMAT_RGB) {
-            allow_in_place_ = true;
-            return true;
-        }
-        // 输出固定为RGB
-        if (!gst_video_info_set_format(&out_info, GST_VIDEO_FORMAT_RGB,
-                                       GST_VIDEO_INFO_WIDTH(&in_info),
-                                       GST_VIDEO_INFO_HEIGHT(&in_info))) {
-            return false;
-        }
-        allow_in_place_ = false;
+    // if (effect_mode_ == SegEffectMode::ShowMask) {
+    //     if (in_format == GST_VIDEO_FORMAT_RGB) {
+    //         allow_in_place_ = true;
+    //         return true;
+    //     }
+    //     // 输出固定为RGB
+    //     if (!gst_video_info_set_format(&out_info, GST_VIDEO_FORMAT_RGB,
+    //                                    GST_VIDEO_INFO_WIDTH(&in_info),
+    //                                    GST_VIDEO_INFO_HEIGHT(&in_info))) {
+    //         return false;
+    //     }
+    //     allow_in_place_ = false;
+    //     return true;
+    // }
+
+    // // add-mask系列保持原格式（需要三通道）
+    // if (in_format == GST_VIDEO_FORMAT_RGB ||
+    //     in_format == GST_VIDEO_FORMAT_BGR) {
+    //     allow_in_place_ = true;
+    //     return true;
+    // }
+
+    // GST_WARNING("Unsupported input format for YoloSegLynxi: %s",
+    //             gst_video_format_to_string(in_format));
+    // return false;
+    if (GST_VIDEO_INFO_FORMAT(&in_info) == GST_VIDEO_INFO_FORMAT(&out_info)) {
         return true;
     }
-
-    // add-mask系列保持原格式（需要三通道）
-    if (in_format == GST_VIDEO_FORMAT_RGB ||
-        in_format == GST_VIDEO_FORMAT_BGR) {
-        allow_in_place_ = true;
-        return true;
-    }
-
-    GST_WARNING("Unsupported input format for YoloSegLynxi: %s",
-                gst_video_format_to_string(in_format));
-    return false;
+    else return false;
 }
 
 // 属性定义
@@ -318,73 +323,6 @@ void YoloSegLynxiProcessor::Close() {
     model_initialized_ = false;
 }
 
-// 将Gst帧转换为BGR Mat
-cv::Mat YoloSegLynxiProcessor::ConvertGstFrameToBgr(GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int            width  = GST_VIDEO_FRAME_WIDTH(&frame);
-    int            height = GST_VIDEO_FRAME_HEIGHT(&frame);
-
-    cv::Mat result;
-    switch (format) {
-        case GST_VIDEO_FORMAT_RGB: {
-            cv::Mat rgb_mat(height, width, CV_8UC3,
-                            GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                            GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            cv::cvtColor(rgb_mat, result, cv::COLOR_RGB2BGR);
-            break;
-        }
-        case GST_VIDEO_FORMAT_BGR: {
-            result = cv::Mat(height, width, CV_8UC3,
-                             GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                             GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0))
-                         .clone();
-            break;
-        }
-        default:
-            GST_ERROR("Unsupported format for YoloSegLynxi: %s",
-                      gst_video_format_to_string(format));
-            result = cv::Mat::zeros(height, width, CV_8UC3);
-            break;
-    }
-    return result;
-}
-
-// 将Mat写回Gst帧
-void YoloSegLynxiProcessor::ConvertMatToGstFrame(const cv::Mat& mat,
-                                                 GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int            width  = GST_VIDEO_FRAME_WIDTH(&frame);
-    int            height = GST_VIDEO_FRAME_HEIGHT(&frame);
-
-    if (mat.cols != width || mat.rows != height) {
-        GST_WARNING("Mat size mismatch: expected %dx%d, got %dx%d", width,
-                    height, mat.cols, mat.rows);
-    }
-
-    switch (format) {
-        case GST_VIDEO_FORMAT_RGB: {
-            cv::Mat rgb_mat;
-            cv::cvtColor(mat, rgb_mat, cv::COLOR_BGR2RGB);
-            cv::Mat dst(height, width, CV_8UC3,
-                        GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                        GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            rgb_mat.copyTo(dst);
-            break;
-        }
-        case GST_VIDEO_FORMAT_BGR: {
-            cv::Mat dst(height, width, CV_8UC3,
-                        GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                        GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            mat.copyTo(dst);
-            break;
-        }
-        default:
-            GST_WARNING("Unsupported output format: %s",
-                        gst_video_format_to_string(format));
-            break;
-    }
-}
-
 // 图像预处理
 YoloSegLynxiProcessor::PreprocessResult YoloSegLynxiProcessor::PreprocessImage(
     const cv::Mat& image, lynsdk::LynData& input_data) {
@@ -410,12 +348,15 @@ YoloSegLynxiProcessor::PreprocessResult YoloSegLynxiProcessor::PreprocessImage(
     cv::Mat padded(input_size_, input_size_, CV_8UC3, cv::Scalar(114, 114, 114));
     resized.copyTo(padded(cv::Rect(prep.pad_x, prep.pad_y, prep.new_size.width,
                                    prep.new_size.height)));
-
+    
+    
     size_t expected = static_cast<size_t>(input_size_ * input_size_ * 3);
+
     if (input_data.get_size() < expected) {
         GST_WARNING("Input buffer size (%zu) smaller than image bytes (%zu)",
                     input_data.get_size(), expected);
     }
+
     lynMemcpy(input_data.pointer(), padded.ptr(), expected, ClientToServer);
 
     return prep;
@@ -428,7 +369,6 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
 
     lynsdk::CPUData cpu_output(model_->get_outputs_size(), 1);
     output_data.read(cpu_output);
-
     auto desc = model_->get_model_desc();
     if (desc.output.empty()) {
         GST_ERROR("YoloSegLynxi output descriptor is empty");
@@ -438,44 +378,7 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
     const auto& det_desc  = desc.output[0];
     size_t      det_bytes = det_desc.data_size;
     size_t      det_elems = det_bytes / sizeof(int16_t);
-
-    if (det_elems < 116) {
-        GST_ERROR("Detection output too small: %zu elements", det_elems);
-        return results;
-    }
-
-    const int16_t* det_ptr = cpu_output.pointer<int16_t>();
-    std::vector<float> det_data(det_elems, 0.0F);
-    for (size_t i = 0; i < det_elems; ++i) {
-        det_data[i] = COMMON::half2float(det_ptr[i]);
-    }
-
-    std::vector<float> proto_data;
-    int                proto_h = 0;
-    int                proto_w = 0;
-    if (desc.output.size() > 1) {
-        const auto& proto_desc = desc.output[1];
-        size_t      proto_bytes = proto_desc.data_size;
-        size_t      proto_elems = proto_bytes / sizeof(int16_t);
-        if (proto_elems > 0) {
-            proto_data.resize(proto_elems);
-            const int16_t* proto_ptr =
-                cpu_output.pointer<int16_t>(0,
-                                            static_cast<size_t>(det_bytes /
-                                                                sizeof(int16_t)));
-            for (size_t i = 0; i < proto_elems; ++i) {
-                proto_data[i] = COMMON::half2float(proto_ptr[i]);
-            }
-
-            if (proto_desc.dims.size() >= 3) {
-                proto_h =
-                    static_cast<int>(proto_desc.dims[proto_desc.dims.size() - 2]);
-                proto_w =
-                    static_cast<int>(proto_desc.dims[proto_desc.dims.size() - 1]);
-            }
-        }
-    }
-
+    // 4 + class + 32
     size_t props_dim =
         (det_desc.dims.size() >= 2) ? det_desc.dims[1] : static_cast<size_t>(0);
     if (props_dim == 0) {
@@ -489,10 +392,8 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
         GST_ERROR("Invalid class count derived from props_dim=%zu", props_dim);
         return results;
     }
-
-    size_t num_preds = (det_desc.dims.size() >= 3 && det_desc.dims[2] > 0)
-                           ? det_desc.dims[2]
-                           : det_elems / props_dim;
+    // 通常是8400
+    size_t num_preds = det_elems / props_dim;
 
     const int16_t* det_ptr = cpu_output.pointer<int16_t>();
 
@@ -508,11 +409,11 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
 
     // step1: 置信度筛选
     for (size_t i = 0; i < num_preds; ++i) {
-        size_t base = i * props_dim;
+        size_t base = i;
         if (base + props_dim > det_elems) break;
 
-        auto half_at = [&](size_t offset) -> float {
-            return COMMON::half2float(det_ptr[base + offset]);
+        auto half_at = [&](size_t index) -> float {
+            return COMMON::half2float(det_ptr[base + index * num_preds]);
         };
 
         float cx = half_at(0);
@@ -575,13 +476,42 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
     }
 
     // step3: 生成 mask 并返回结果
+    std::vector<float> proto_data;
+    int                proto_h = 160;
+    int                proto_w = 160;
+    if (desc.output.size() > 1) {
+        const auto& proto_desc = desc.output[1];
+        size_t      proto_bytes = proto_desc.data_size;
+        size_t      proto_elems = proto_bytes / sizeof(int16_t);
+GST_WARNING("dim size:(%zu)\tproto_desc:[%zu, %zu, %zu, %zu]", 
+            proto_desc.dims.size(), proto_desc.dims[0], proto_desc.dims[1], proto_desc.dims[2], proto_desc.dims[3]);
+// GST_WARNING("proto_bytes:%zu", proto_bytes);
+        if (proto_elems > 0) {
+            proto_data.resize(proto_elems);
+// GST_WARNING("cpu_output per batch :(%zu)", cpu_output.get_size_per_batch());
+            const int16_t* proto_ptr =
+                cpu_output.pointer<int16_t>(0,
+                                            static_cast<size_t>(det_bytes /
+                                                                sizeof(int16_t)));
+            for (size_t i = 0; i < proto_elems; ++i) {
+                proto_data[i] = COMMON::half2float(proto_ptr[i]);
+            }
+
+            // if (proto_desc.dims.size() >= 3) {
+            //     proto_h =
+            //         static_cast<int>(proto_desc.dims[proto_desc.dims.size() - 2]);
+            //     proto_w =
+            //         static_cast<int>(proto_desc.dims[proto_desc.dims.size() - 1]);
+            // }
+        }
+    }
+
     for (size_t idx : keep_indices) {
         const auto& cand      = candidates[idx];
-        size_t      base      = cand.index * props_dim;
-        size_t      mask_base = base + 4 + static_cast<size_t>(num_classes);
+        size_t      mask_base = cand.index + (4 + static_cast<size_t>(num_classes)) * num_preds;
         std::vector<float> mask_coeffs(32, 0.0F);
         for (size_t m = 0; m < 32; ++m) {
-            mask_coeffs[m] = COMMON::half2float(det_ptr[mask_base + m]);
+            mask_coeffs[m] = COMMON::half2float(det_ptr[mask_base + m * num_preds]);
         }
 
         SegmentationResult det{cand.bbox, cand.confidence, cand.class_id,
@@ -649,8 +579,8 @@ cv::Mat YoloSegLynxiProcessor::GenerateMask(
     int target_h = inferred_h > 0 ? inferred_h
                                   : static_cast<int>(std::sqrt(
                                         static_cast<double>(pixels)));
-    int target_w =
-        inferred_w > 0 ? inferred_w : static_cast<int>(pixels / target_h);
+    // int target_w =
+    //     inferred_w > 0 ? inferred_w : static_cast<int>(pixels / target_h);
 
     cv::Mat mask_mat(1, static_cast<int>(pixels), CV_32F, combined.data());
     cv::Mat mask_plane;

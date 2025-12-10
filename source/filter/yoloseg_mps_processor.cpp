@@ -12,8 +12,8 @@
 // 注册 GStreamer 元素
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
     msf::YoloSegProcessor,
-    "YoloSegMps",
-    YoloSegMps,
+    "YoloSegV8",
+    YoloSegV8,
     yoloseg_mps,
     YOLOSEG_MPS,
     "YOLOv8 Segmentation (MPS)",

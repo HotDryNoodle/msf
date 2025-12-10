@@ -87,7 +87,10 @@ public:
     DType *pointer(size_t batch_index = 0, size_t index = 0) const {
         index = index * sizeof(DType);
         if (batch_index >= batch || index >= size_per_batch) {
-            throw std::out_of_range("batch index or index out of range");
+            throw std::out_of_range("batch index out of range: " + std::to_string(batch_index) + 
+                               ", index out of range: " + std::to_string(index) +
+                               ", batch limit: " + std::to_string(batch) + 
+                               ", size_per_batch limit: " + std::to_string(size_per_batch));
         }
         return (DType *)(p.get() + offset + batch_index * size_per_batch + index);
     }
@@ -184,7 +187,7 @@ public:
             std::shared_ptr<uint8_t>(new uint8_t[size_per_batch * batch], [](uint8_t *p) { delete[] p; })
 #endif
                 ,
-            size_per_batch, batch) {};
+            batch, size_per_batch) {};
     /**
      * @brief 按batch切片一个新的CPUData
      *

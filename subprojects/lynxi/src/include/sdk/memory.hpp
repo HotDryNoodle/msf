@@ -62,7 +62,7 @@ public:
                                                p = nullptr;
                                            } };
                 }),
-            size_per_batch, batch) {};
+            batch, size_per_batch) {};
     LynData slice(size_t batch_start, size_t batch_end) const {
         return LynData(DataPointer::slice(batch_start, batch_end));
     }
