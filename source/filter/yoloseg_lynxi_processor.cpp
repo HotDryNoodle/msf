@@ -476,28 +476,60 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
         }
     }
 
-    const size_t props_dim = 116;
-    size_t       num_preds = det_data.size() / props_dim;
+    size_t props_dim =
+        (det_desc.dims.size() >= 2) ? det_desc.dims[1] : static_cast<size_t>(0);
+    if (props_dim == 0) {
+        GST_ERROR("Invalid props dimension from model descriptor");
+        return results;
+    }
 
+    int num_classes =
+        static_cast<int>(props_dim) - 4 - 32;  // 4 bbox + 32 mask coeff
+    if (num_classes <= 0) {
+        GST_ERROR("Invalid class count derived from props_dim=%zu", props_dim);
+        return results;
+    }
+
+    size_t num_preds = (det_desc.dims.size() >= 3 && det_desc.dims[2] > 0)
+                           ? det_desc.dims[2]
+                           : det_elems / props_dim;
+
+    const int16_t* det_ptr = cpu_output.pointer<int16_t>();
+
+    struct Candidate {
+        cv::Rect2f bbox;
+        float      confidence;
+        int        class_id;
+        size_t     index;
+    };
+
+    std::vector<Candidate> candidates;
+    candidates.reserve(num_preds);
+
+    // step1: 置信度筛选
     for (size_t i = 0; i < num_preds; ++i) {
         size_t base = i * props_dim;
+        if (base + props_dim > det_elems) break;
 
-        float cx = det_data[base + 0];
-        float cy = det_data[base + 1];
-        float w  = det_data[base + 2];
-        float h  = det_data[base + 3];
+        auto half_at = [&](size_t offset) -> float {
+            return COMMON::half2float(det_ptr[base + offset]);
+        };
+
+        float cx = half_at(0);
+        float cy = half_at(1);
+        float w  = half_at(2);
+        float h  = half_at(3);
 
         float max_conf = 0.0F;
         int   class_id = -1;
-        for (int c = 0; c < 80; ++c) {
-            float conf = det_data[base + 4 + c];
+        for (int c = 0; c < num_classes; ++c) {
+            float conf = half_at(static_cast<size_t>(4 + c));
             if (conf > max_conf) {
                 max_conf = conf;
                 class_id = c;
             }
         }
-
-        if (max_conf < conf_threshold_) continue;
+        if (max_conf < conf_threshold_ || class_id < 0) { continue; }
 
         float x = cx - w / 2.0F;
         float y = cy - h / 2.0F;
@@ -519,37 +551,47 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
         h = std::min(h, static_cast<float>(prep.original_size.height) - y);
 
         cv::Rect2f bbox(x, y, w, h);
-
-        std::vector<float> mask_coeffs(32, 0.0F);
-        for (int m = 0; m < 32; ++m) { mask_coeffs[m] = det_data[base + 84 + m]; }
-
-        SegmentationResult det{bbox, max_conf, class_id, cv::Mat()};
-        det.mask = GenerateMask(proto_data, mask_coeffs, det, prep, proto_w,
-                                proto_h);
-
-        results.emplace_back(std::move(det));
+        candidates.push_back({bbox, max_conf, class_id, i});
     }
 
-    std::sort(results.begin(), results.end(),
-              [](const SegmentationResult& a, const SegmentationResult& b) {
+    // step2: NMS
+    std::sort(candidates.begin(), candidates.end(),
+              [](const Candidate& a, const Candidate& b) {
                   return a.confidence > b.confidence;
               });
-    std::vector<bool> suppressed(results.size(), false);
-    for (size_t i = 0; i < results.size(); ++i) {
+    std::vector<bool> suppressed(candidates.size(), false);
+    std::vector<size_t> keep_indices;
+    keep_indices.reserve(candidates.size());
+
+    for (size_t i = 0; i < candidates.size(); ++i) {
         if (suppressed[i]) continue;
-        for (size_t j = i + 1; j < results.size(); ++j) {
+        keep_indices.push_back(i);
+        for (size_t j = i + 1; j < candidates.size(); ++j) {
             if (suppressed[j]) continue;
-            if (results[i].class_id != results[j].class_id) continue;
-            float iou = CalculateIou(results[i].bbox, results[j].bbox);
+            if (candidates[i].class_id != candidates[j].class_id) continue;
+            float iou = CalculateIou(candidates[i].bbox, candidates[j].bbox);
             if (iou > nms_threshold_) suppressed[j] = true;
         }
     }
 
-    std::vector<SegmentationResult> filtered;
-    for (size_t i = 0; i < results.size(); ++i) {
-        if (!suppressed[i]) filtered.push_back(results[i]);
+    // step3: 生成 mask 并返回结果
+    for (size_t idx : keep_indices) {
+        const auto& cand      = candidates[idx];
+        size_t      base      = cand.index * props_dim;
+        size_t      mask_base = base + 4 + static_cast<size_t>(num_classes);
+        std::vector<float> mask_coeffs(32, 0.0F);
+        for (size_t m = 0; m < 32; ++m) {
+            mask_coeffs[m] = COMMON::half2float(det_ptr[mask_base + m]);
+        }
+
+        SegmentationResult det{cand.bbox, cand.confidence, cand.class_id,
+                               cv::Mat()};
+        det.mask = GenerateMask(proto_data, mask_coeffs, det, prep, proto_w,
+                                proto_h);
+        results.emplace_back(std::move(det));
     }
-    return filtered;
+
+    return results;
 }
 
 // 生成单实例掩码

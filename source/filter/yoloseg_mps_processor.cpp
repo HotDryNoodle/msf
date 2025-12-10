@@ -499,11 +499,29 @@ std::vector<SegmentationResult> YoloSegProcessor::PostprocessOutput(
     }
     if (det_tensor.size(0) != 116) { det_tensor = det_tensor.transpose(0, 1); }
 
-    auto accessor    = det_tensor.accessor<float, 2>();  // [116, num]
-    int  num_props   = det_tensor.size(1);
-    int  num_classes = 80;
-    std::vector<SegmentationResult> raw;
+    det_tensor = det_tensor.contiguous();
 
+    auto accessor  = det_tensor.accessor<float, 2>();  // [props, num]
+    int  props_dim = det_tensor.size(0);
+    int  num_props = det_tensor.size(1);
+
+    int num_classes = props_dim - 4 - 32;
+    if (num_classes <= 0) {
+        GST_ERROR("Invalid class count derived from props_dim=%d", props_dim);
+        return {};
+    }
+
+    struct Candidate {
+        cv::Rect2f bbox;
+        float      confidence;
+        int        class_id;
+        int        index;
+    };
+
+    std::vector<Candidate> candidates;
+    candidates.reserve(num_props);
+
+    // step1: 置信度筛选
     for (int i = 0; i < num_props; ++i) {
         float cx = accessor[0][i];
         float cy = accessor[1][i];
@@ -520,7 +538,7 @@ std::vector<SegmentationResult> YoloSegProcessor::PostprocessOutput(
             }
         }
 
-        if (max_conf < conf_threshold_) continue;
+        if (max_conf < conf_threshold_ || class_id < 0) { continue; }
 
         float x = cx - w / 2.0F;
         float y = cy - h / 2.0F;
@@ -542,37 +560,48 @@ std::vector<SegmentationResult> YoloSegProcessor::PostprocessOutput(
         h = std::min(h, static_cast<float>(prep.original_size.height) - y);
 
         cv::Rect2f bbox(x, y, w, h);
-
-        std::vector<float> mask_coeffs(32, 0.0F);
-        for (int m = 0; m < 32; ++m) { mask_coeffs[m] = accessor[84 + m][i]; }
-
-        SegmentationResult det{bbox, max_conf, class_id, cv::Mat()};
-        // 掩码稍后生成
-        raw.emplace_back(det);
-        raw.back().mask = cv::Mat();  // 占位
-        raw.back().mask = GenerateMask(proto_masks, mask_coeffs, det, prep);
+        candidates.push_back({bbox, max_conf, class_id, i});
     }
 
-    // NMS
-    std::sort(raw.begin(), raw.end(),
-              [](const SegmentationResult& a, const SegmentationResult& b) {
+    // step2: NMS
+    std::sort(candidates.begin(), candidates.end(),
+              [](const Candidate& a, const Candidate& b) {
                   return a.confidence > b.confidence;
               });
-    std::vector<bool> suppressed(raw.size(), false);
-    for (size_t i = 0; i < raw.size(); ++i) {
+    std::vector<bool> suppressed(candidates.size(), false);
+    std::vector<int>  keep_indices;
+    keep_indices.reserve(candidates.size());
+
+    for (size_t i = 0; i < candidates.size(); ++i) {
         if (suppressed[i]) continue;
-        for (size_t j = i + 1; j < raw.size(); ++j) {
+        keep_indices.push_back(static_cast<int>(i));
+        for (size_t j = i + 1; j < candidates.size(); ++j) {
             if (suppressed[j]) continue;
-            if (raw[i].class_id != raw[j].class_id) continue;
-            float iou = CalculateIou(raw[i].bbox, raw[j].bbox);
+            if (candidates[i].class_id != candidates[j].class_id) continue;
+            float iou = CalculateIou(candidates[i].bbox, candidates[j].bbox);
             if (iou > nms_threshold_) suppressed[j] = true;
         }
     }
 
+    // step3: 生成 mask
     std::vector<SegmentationResult> results;
-    for (size_t i = 0; i < raw.size(); ++i) {
-        if (!suppressed[i]) results.push_back(raw[i]);
+    results.reserve(keep_indices.size());
+    for (int idx : keep_indices) {
+        const auto& cand      = candidates[static_cast<size_t>(idx)];
+        int         base      = cand.index;
+        int         mask_base = 4 + num_classes;
+
+        std::vector<float> mask_coeffs(32, 0.0F);
+        for (int m = 0; m < 32; ++m) {
+            mask_coeffs[m] = accessor[mask_base + m][base];
+        }
+
+        SegmentationResult det{cand.bbox, cand.confidence, cand.class_id,
+                               cv::Mat()};
+        det.mask = GenerateMask(proto_masks, mask_coeffs, det, prep);
+        results.emplace_back(std::move(det));
     }
+
     return results;
 }
 
