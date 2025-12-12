@@ -56,11 +56,9 @@ void ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame) {
     }
     switch (format) {
         case GST_VIDEO_FORMAT_RGB: {
-            cv::Mat rgb_mat;
-            cv::cvtColor(mat, rgb_mat, cv::COLOR_BGR2RGB);
             cv::Mat dst(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
                        GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            rgb_mat.copyTo(dst);
+            mat.copyTo(dst);
             break;
         }
         case GST_VIDEO_FORMAT_BGR: {

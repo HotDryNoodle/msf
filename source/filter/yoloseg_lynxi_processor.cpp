@@ -43,7 +43,7 @@ YoloSegLynxiProcessor::YoloSegLynxiProcessor()
     : model_path_("data/yolov8n-seg_lynxi"),
       input_size_(640),
       conf_threshold_(0.25F),
-      nms_threshold_(0.45F),
+      nms_threshold_(0.7F),
       device_id_(0),
       effect_mode_(SegEffectMode::ShowMask),
       model_initialized_(false),
@@ -205,7 +205,7 @@ PropertyDefinitions YoloSegLynxiProcessor::GetPropertyDefinitions() const {
     defs.emplace_back(conf_def);
 
     PropertyDefinition nms_def("nms-threshold", PROPERTY_TYPE_FLOAT,
-                               PropertyValue(0.45F), "NMS IoU threshold");
+                               PropertyValue(0.7F), "NMS IoU threshold");
     nms_def.min_value = Optional<PropertyValue>(PropertyValue(0.0F));
     nms_def.max_value = Optional<PropertyValue>(PropertyValue(1.0F));
     defs.emplace_back(nms_def);
@@ -483,12 +483,10 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
         const auto& proto_desc = desc.output[1];
         size_t      proto_bytes = proto_desc.data_size;
         size_t      proto_elems = proto_bytes / sizeof(int16_t);
-GST_WARNING("dim size:(%zu)\tproto_desc:[%zu, %zu, %zu, %zu]", 
+GST_FIXME("dim size:(%zu)\tproto_desc:[%zu, %zu, %zu, %zu]", 
             proto_desc.dims.size(), proto_desc.dims[0], proto_desc.dims[1], proto_desc.dims[2], proto_desc.dims[3]);
-// GST_WARNING("proto_bytes:%zu", proto_bytes);
         if (proto_elems > 0) {
             proto_data.resize(proto_elems);
-// GST_WARNING("cpu_output per batch :(%zu)", cpu_output.get_size_per_batch());
             const int16_t* proto_ptr =
                 cpu_output.pointer<int16_t>(0,
                                             static_cast<size_t>(det_bytes /
@@ -496,13 +494,6 @@ GST_WARNING("dim size:(%zu)\tproto_desc:[%zu, %zu, %zu, %zu]",
             for (size_t i = 0; i < proto_elems; ++i) {
                 proto_data[i] = COMMON::half2float(proto_ptr[i]);
             }
-
-            // if (proto_desc.dims.size() >= 3) {
-            //     proto_h =
-            //         static_cast<int>(proto_desc.dims[proto_desc.dims.size() - 2]);
-            //     proto_w =
-            //         static_cast<int>(proto_desc.dims[proto_desc.dims.size() - 1]);
-            // }
         }
     }
 
@@ -529,16 +520,17 @@ cv::Mat YoloSegLynxiProcessor::GenerateMask(
     const std::vector<float>& proto_masks,
     const std::vector<float>& mask_coeffs, const SegmentationResult& det,
     const PreprocessResult& prep, int proto_width, int proto_height) {
+    
+    cv::Mat  mask(prep.original_size.height, prep.original_size.width,
+                    CV_8UC1, cv::Scalar(0));
+    cv::Rect roi =
+        det.bbox &
+        cv::Rect2f(0, 0, static_cast<float>(prep.original_size.width),
+                    static_cast<float>(prep.original_size.height));
+    if (roi.width > 0 && roi.height > 0) {
+        cv::rectangle(mask, roi, cv::Scalar(255), cv::FILLED);
+    }
     if (proto_masks.empty()) {
-        cv::Mat  mask(prep.original_size.height, prep.original_size.width,
-                      CV_8UC1, cv::Scalar(0));
-        cv::Rect roi =
-            det.bbox &
-            cv::Rect2f(0, 0, static_cast<float>(prep.original_size.width),
-                       static_cast<float>(prep.original_size.height));
-        if (roi.width > 0 && roi.height > 0) {
-            cv::rectangle(mask, roi, cv::Scalar(255), cv::FILLED);
-        }
         return mask;
     }
 
@@ -600,11 +592,12 @@ cv::Mat YoloSegLynxiProcessor::GenerateMask(
     cv::Mat mask_original;
     cv::resize(cropped, mask_original, prep.original_size, 0, 0,
                cv::INTER_LINEAR);
-
     cv::Mat binary;
     cv::threshold(mask_original, binary, 0.5, 255.0, cv::THRESH_BINARY);
     binary.convertTo(binary, CV_8UC1);
-    return binary;
+    // mask & mask_original
+    cv::bitwise_and(mask, binary, mask);
+    return mask;
 }
 
 // 组合显示效果
@@ -620,6 +613,15 @@ cv::Mat YoloSegLynxiProcessor::ComposeShowMask(
     double  alpha = 0.5;
     cv::Mat blended;
     cv::addWeighted(base, 1.0 - alpha, overlay, alpha, 0.0, blended);
+    // 绘制bbox confidence
+    for (size_t i = 0; i < detections.size(); ++i) {
+        if (detections[i].mask.empty()) continue;
+        cv::Scalar color = kPalette[detections[i].class_id % kPalette.size()];
+        cv::rectangle(blended, detections[i].bbox, color, 2);
+        std::stringstream ss;
+        ss << detections[i].confidence;
+        cv::putText(blended, ss.str(), detections[i].bbox.tl(), cv::FONT_HERSHEY_SIMPLEX, 0.5, color, 2);
+    }
     return blended;
 }
 

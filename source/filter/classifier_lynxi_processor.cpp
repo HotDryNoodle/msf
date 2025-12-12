@@ -188,7 +188,7 @@ void ClassifierLynxiProcessor::PreprocessForClassification(const cv::Mat& image,
     cv::Mat img_channel_adapt;
     // 通道数不对要进行匹配
     if( input_channels != CV_MAT_CN(out_type) ){
-        cv::cvtColor(image, img_channel_adapt, CV_MAT_CN(out_type) == 1 ? cv::COLOR_BGR2GRAY : cv::COLOR_GRAY2RGB);
+        cv::cvtColor(image, img_channel_adapt, CV_MAT_CN(out_type) == 1 ? cv::COLOR_RGB2GRAY : cv::COLOR_GRAY2RGB);
     }
     else{
         img_channel_adapt = image;
