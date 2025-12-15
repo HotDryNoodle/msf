@@ -56,7 +56,7 @@ GstFlowReturn Yolov8Processor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
     
     try {
         // Convert GstVideoFrame to OpenCV Mat (read from in_frame)
-        cv::Mat input_image = ConvertGstFrameToMat(in_frame);
+        cv::Mat input_image = util::ConvertGstFrameToMat(in_frame);
         cv::Mat processed_image = input_image.clone();
         
         // Preprocess image for YOLOv8
@@ -90,7 +90,7 @@ GstFlowReturn Yolov8Processor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
         }
         
         // Convert processed image to output frame
-        ConvertMatToGstFrame(processed_image, out_frame);
+        util::ConvertMatToGstFrame(processed_image, out_frame);
         
     } catch (const std::exception& e) {
         // Handle MPS device fallback
@@ -120,7 +120,7 @@ GstFlowReturn Yolov8Processor::ProcessFrameIp(GstVideoFrame& frame) {
     
     try {
         // Convert GstVideoFrame to OpenCV Mat (read-only, no modification needed)
-        cv::Mat input_image = ConvertGstFrameToMat(frame);
+        cv::Mat input_image = util::ConvertGstFrameToMat(frame);
         
         // Preprocess image for YOLOv8
         at::Tensor input_tensor = PreprocessImage(input_image);
@@ -218,71 +218,8 @@ bool Yolov8Processor::InitializeModel() {
     }
 }
 
-cv::Mat Yolov8Processor::ConvertGstFrameToMat(GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int width = GST_VIDEO_FRAME_WIDTH(&frame);
-    int height = GST_VIDEO_FRAME_HEIGHT(&frame);
-    
-    cv::Mat result;
-    
-    switch (format) {
-        case GST_VIDEO_FORMAT_RGB: {
-            cv::Mat rgb_mat(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                           GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            cv::cvtColor(rgb_mat, result, cv::COLOR_RGB2BGR);
-            break;
-        }
-        case GST_VIDEO_FORMAT_BGR: {
-            result = cv::Mat(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                            GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0)).clone();
-            break;
-        }
-        default:
-            GST_ERROR("Unsupported video format for YOLOv8: %s",
-                      gst_video_format_to_string(format));
-            result = cv::Mat::zeros(height, width, CV_8UC3);
-            break;
-    }
-    
-    return result;
-}
-
-void Yolov8Processor::ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int width = GST_VIDEO_FRAME_WIDTH(&frame);
-    int height = GST_VIDEO_FRAME_HEIGHT(&frame);
-    
-    if (mat.cols != width || mat.rows != height) {
-        GST_WARNING("Mat size mismatch: expected %dx%d, got %dx%d",
-                    width, height, mat.cols, mat.rows);
-        return;
-    }
-    
-    switch (format) {
-        case GST_VIDEO_FORMAT_RGB: {
-            cv::Mat rgb_mat;
-            cv::cvtColor(mat, rgb_mat, cv::COLOR_BGR2RGB);
-            cv::Mat dst(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                       GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            rgb_mat.copyTo(dst);
-            break;
-        }
-        case GST_VIDEO_FORMAT_BGR: {
-            cv::Mat dst(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                       GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            mat.copyTo(dst);
-            break;
-        }
-        default:
-            GST_WARNING("Unsupported video format for conversion: %s",
-                        gst_video_format_to_string(format));
-            break;
-    }
-}
-
 at::Tensor Yolov8Processor::PreprocessImage(const cv::Mat& image) {
-    cv::Mat processed_image;
-    
+      
     // Resize with aspect ratio preservation
     cv::Mat resized_image;
     float scale = std::min(static_cast<float>(input_size_) / image.cols,
@@ -299,15 +236,12 @@ at::Tensor Yolov8Processor::PreprocessImage(const cv::Mat& image) {
     int pad_y = (input_size_ - new_height) / 2;
     
     resized_image.copyTo(padded_image(cv::Rect(pad_x, pad_y, new_width, new_height)));
-    
-    // Convert BGR to RGB
-    cv::cvtColor(padded_image, processed_image, cv::COLOR_BGR2RGB);
-    
+
     // Convert to float and normalize
-    processed_image.convertTo(processed_image, CV_32F, 1.0 / 255.0);
+    padded_image.convertTo(padded_image, CV_32F, 1.0 / 255.0);
     
     // Convert to tensor (HWC -> CHW)
-    at::Tensor tensor = at::from_blob(processed_image.data, 
+    at::Tensor tensor = at::from_blob(padded_image.data, 
                                         {input_size_, input_size_, 3}, 
                                         at::kFloat);
     tensor = tensor.permute({2, 0, 1}); // HWC -> CHW

@@ -18,13 +18,32 @@ print_warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
 # Paths
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PLATFORM="$(uname -s)-$(uname -m)"
+# Get platform
+#-------- 1. Determine OS --------
+case "$(uname -s)" in
+    Linux*)     OS=linux ;;
+    Darwin*)    OS=darwin ;;
+    *)          echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
+esac
+
+#-------- 2. Determine CPU architecture --------
+case "$(uname -m)" in
+    x86_64|amd64)   ARCH=x86_64 ;;
+    aarch64|arm64)  ARCH=aarch64  ;;
+    *)              echo "Unsupported arch: $(uname -m)" >&2; exit 1 ;;
+esac
+
+#-------- 3. Combine to PLATFORM --------
+PLATFORM="${OS}-${ARCH}"
+export PLATFORM
+
+echo "Current platform -> $PLATFORM"
 
 # Config (can be overridden via args)
-INPUT_DIR="${PROJECT_ROOT}/data/classification"
+INPUT_DIR="${PROJECT_ROOT}/data/seg-images"
 OUTPUT_DIR="${PROJECT_ROOT}/output_seg"
-MODEL_PATH="${PROJECT_ROOT}/data/yolov8n-seg_mps.torchscript"
-EFFECT_MODE="add-mask-inv" # show-mask | add-mask | add-mask-inv
+MODEL_PATH="${PROJECT_ROOT}/data/net_yolov8seg"
+EFFECT_MODE="show-mask" # show-mask | add-mask | add-mask-inv
 
 usage() {
     echo "Usage: $0 [OPTIONS]"
@@ -47,14 +66,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Check build dir
+# Check if build directory exists
 INSTALL_DIR="$PROJECT_ROOT/MSF_PLUGINS/$PLATFORM"
 if [ ! -d "$INSTALL_DIR" ]; then
-    INSTALL_DIR="$PROJECT_ROOT/MSF_PLUGINS/darwin-aarch64" # Fallback for dev env
-fi
-
-if [ ! -d "$INSTALL_DIR" ]; then
-    print_error "Plugin directory not found: $INSTALL_DIR"
+    print_error "Build directory not found: $INSTALL_DIR"
+    print_error "Please run 'ninja -C builddir' first"
     exit 1
 fi
 
@@ -64,19 +80,8 @@ print_status "GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 export LD_LIBRARY_PATH="$INSTALL_DIR:$LD_LIBRARY_PATH"
 print_status "LD_LIBRARY_PATH: $LD_LIBRARY_PATH"
 
-export GST_DEBUG="*:WARNING,default:5"
+export GST_DEBUG="*:WARNING,default:3"
 print_status "GST_DEBUG: $GST_DEBUG"
-
-# Validate inputs
-if [ ! -d "$INPUT_DIR" ]; then
-    print_error "Input directory not found: $INPUT_DIR"
-    exit 1
-fi
-
-if [ ! -f "$MODEL_PATH" ]; then
-    print_error "Model file not found: $MODEL_PATH"
-    exit 1
-fi
 
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR"
@@ -99,7 +104,7 @@ print_status "Output dir: $OUTPUT_DIR"
 
 PIPELINE="ImgScanSrc directory=${INPUT_DIR} recursive=false extensions=jpg,png,jpeg ! \
           videoconvert ! \
-          YoloSegV8 model-path=${MODEL_PATH} effect=${EFFECT_MODE} ! \
+          YoloSegV8 model-path=${MODEL_PATH} effect=${EFFECT_MODE} nms-threshold=0.7 confidence-threshold=0.3 ! \
           ClassFileSink output-directory=${OUTPUT_DIR} write-buffer=true preserve-path=false"
 
 print_status "Pipeline command:"

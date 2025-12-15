@@ -19,16 +19,30 @@ print_warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
 # Paths
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PLATFORM="$(uname -s)-$(uname -m)"
 
-# Check build dir
+# Get platform
+#-------- 1. Determine OS --------
+case "$(uname -s)" in
+    Linux*)     OS=linux ;;
+    Darwin*)    OS=darwin ;;
+    *)          echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
+esac
+
+#-------- 2. Determine CPU architecture --------
+case "$(uname -m)" in
+    x86_64|amd64)   ARCH=x86_64 ;;
+    aarch64|arm64)  ARCH=aarch64  ;;
+    *)              echo "Unsupported arch: $(uname -m)" >&2; exit 1 ;;
+esac
+
+#-------- 3. Combine to PLATFORM --------
+PLATFORM="${OS}-${ARCH}"
+
+# Check if build directory exists
 INSTALL_DIR="$PROJECT_ROOT/MSF_PLUGINS/$PLATFORM"
 if [ ! -d "$INSTALL_DIR" ]; then
-    INSTALL_DIR="$PROJECT_ROOT/MSF_PLUGINS/darwin-aarch64" # Fallback for dev env
-fi
-
-if [ ! -d "$INSTALL_DIR" ]; then
-    print_error "Plugin directory not found: $INSTALL_DIR"
+    print_error "Build directory not found: $INSTALL_DIR"
+    print_error "Please run 'ninja -C builddir' first"
     exit 1
 fi
 
@@ -43,10 +57,10 @@ export GST_DEBUG="*:WARNING,default:FIXME"
 print_status "  GST_DEBUG: $GST_DEBUG"
 
 # Test Config
-INPUT_DIR="${PROJECT_ROOT}/data/classification"
+INPUT_DIR="${PROJECT_ROOT}/data/cls"
 OUTPUT_DIR="${PROJECT_ROOT}/output_classes"
-MODEL_PATH="${PROJECT_ROOT}/data/mobilenet/mobilenet_v2.torchscript"
-LABELS_FILE="${PROJECT_ROOT}/data/mobilenet/imagenet_classes.txt"
+MODEL_PATH="${PROJECT_ROOT}/data/efficientnet_onnx_normalize"
+LABELS_FILE="${PROJECT_ROOT}/data/cls/classes.txt"
 
 # Validate labels file
 if [ ! -f "$LABELS_FILE" ]; then
@@ -83,7 +97,7 @@ print_status "Input: $INPUT_DIR"
 print_status "Output: $OUTPUT_DIR"
 
 # Note: We assume 'videoconvert' is needed to ensure format compatibility if src and filter mismatch
-PIPELINE="ImgScanSrc directory=${INPUT_DIR} recursive=false extensions=jpg,png,jpeg ! \
+PIPELINE="ImgScanSrc directory=${INPUT_DIR} recursive=true extensions=jpg,png,jpeg ! \
           videoconvert ! \
           ImgClassifier model-path=${MODEL_PATH} labels-file=${LABELS_FILE} ! \
           ClassFileSink output-directory=${OUTPUT_DIR} preserve-path=false"

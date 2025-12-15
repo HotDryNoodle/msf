@@ -145,35 +145,6 @@ GstFlowReturn YoloSegLynxiProcessor::ProcessFrameIp(GstVideoFrame& frame) {
 // 配置输入输出信息
 bool YoloSegLynxiProcessor::SetInfo(GstVideoInfo& in_info,
                                     GstVideoInfo& out_info) {
-    // GstVideoFormat in_format = GST_VIDEO_INFO_FORMAT(&in_info);
-    // out_info                 = in_info;
-    // allow_in_place_          = false;
-
-    // if (effect_mode_ == SegEffectMode::ShowMask) {
-    //     if (in_format == GST_VIDEO_FORMAT_RGB) {
-    //         allow_in_place_ = true;
-    //         return true;
-    //     }
-    //     // 输出固定为RGB
-    //     if (!gst_video_info_set_format(&out_info, GST_VIDEO_FORMAT_RGB,
-    //                                    GST_VIDEO_INFO_WIDTH(&in_info),
-    //                                    GST_VIDEO_INFO_HEIGHT(&in_info))) {
-    //         return false;
-    //     }
-    //     allow_in_place_ = false;
-    //     return true;
-    // }
-
-    // // add-mask系列保持原格式（需要三通道）
-    // if (in_format == GST_VIDEO_FORMAT_RGB ||
-    //     in_format == GST_VIDEO_FORMAT_BGR) {
-    //     allow_in_place_ = true;
-    //     return true;
-    // }
-
-    // GST_WARNING("Unsupported input format for YoloSegLynxi: %s",
-    //             gst_video_format_to_string(in_format));
-    // return false;
     if (GST_VIDEO_INFO_FORMAT(&in_info) == GST_VIDEO_INFO_FORMAT(&out_info)) {
         return true;
     }
@@ -483,8 +454,10 @@ std::vector<SegmentationResult> YoloSegLynxiProcessor::PostprocessOutput(
         const auto& proto_desc = desc.output[1];
         size_t      proto_bytes = proto_desc.data_size;
         size_t      proto_elems = proto_bytes / sizeof(int16_t);
-GST_FIXME("dim size:(%zu)\tproto_desc:[%zu, %zu, %zu, %zu]", 
-            proto_desc.dims.size(), proto_desc.dims[0], proto_desc.dims[1], proto_desc.dims[2], proto_desc.dims[3]);
+GST_FIXME("dim size:(%zu)\tproto_desc:[%zu, %zu, %zu, %zu]",
+            static_cast<size_t>(proto_desc.dims.size()),
+            static_cast<size_t>(proto_desc.dims[0]), static_cast<size_t>(proto_desc.dims[1]),
+            static_cast<size_t>(proto_desc.dims[2]), static_cast<size_t>(proto_desc.dims[3]) );
         if (proto_elems > 0) {
             proto_data.resize(proto_elems);
             const int16_t* proto_ptr =
@@ -535,7 +508,7 @@ cv::Mat YoloSegLynxiProcessor::GenerateMask(
     }
 
     // 推断 proto 尺寸
-    int    inferred_w = proto_width;
+    // int    inferred_w = proto_width;
     int    inferred_h = proto_height;
     size_t pixels     = 0;
 
@@ -546,7 +519,7 @@ cv::Mat YoloSegLynxiProcessor::GenerateMask(
         int side = static_cast<int>(std::sqrt(
             static_cast<double>(proto_masks.size() / mask_coeffs.size())));
         pixels = static_cast<size_t>(side * side);
-        inferred_w = side;
+        // inferred_w = side;
         inferred_h = side;
     }
 

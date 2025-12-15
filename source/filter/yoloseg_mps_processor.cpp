@@ -119,7 +119,7 @@ GstFlowReturn YoloSegProcessor::ProcessFrame(GstVideoFrame& in_frame,
     if (!model_initialized_ && !InitializeModel()) { return GST_FLOW_ERROR; }
 
     try {
-        cv::Mat          input_image = ConvertGstFrameToMat(in_frame);
+        cv::Mat          input_image = util::ConvertGstFrameToMat(in_frame);
         PreprocessResult prep        = PreprocessImage(input_image);
 
         std::vector<torch::jit::IValue> inputs;
@@ -135,7 +135,7 @@ GstFlowReturn YoloSegProcessor::ProcessFrame(GstVideoFrame& in_frame,
 
         if (effect_mode_ == SegEffectMode::ShowMask) {
             cv::Mat vis = ComposeShowMask(input_image, detections);
-            ConvertMatToGstFrame(vis, out_frame);
+            util::ConvertMatToGstFrame(vis, out_frame);
         }
         else {
             cv::Mat combined =
@@ -145,7 +145,7 @@ GstFlowReturn YoloSegProcessor::ProcessFrame(GstVideoFrame& in_frame,
             }
             cv::Mat result;
             cv::bitwise_and(input_image, input_image, result, combined);
-            ConvertMatToGstFrame(result, out_frame);
+            util::ConvertMatToGstFrame(result, out_frame);
         }
     } catch (const std::exception& e) {
         if (device_.type() == at::kMPS &&
@@ -170,7 +170,7 @@ GstFlowReturn YoloSegProcessor::ProcessFrameIp(GstVideoFrame& frame) {
     if (!model_initialized_ && !InitializeModel()) { return GST_FLOW_ERROR; }
 
     try {
-        cv::Mat          input_image = ConvertGstFrameToMat(frame);
+        cv::Mat          input_image = util::ConvertGstFrameToMat(frame);
         PreprocessResult prep        = PreprocessImage(input_image);
 
         std::vector<torch::jit::IValue> inputs;
@@ -197,7 +197,7 @@ GstFlowReturn YoloSegProcessor::ProcessFrameIp(GstVideoFrame& frame) {
             cv::bitwise_and(input_image, input_image, output_mat, combined);
         }
 
-        ConvertMatToGstFrame(output_mat, frame);
+        util::ConvertMatToGstFrame(output_mat, frame);
     } catch (const std::exception& e) {
         if (device_.type() == at::kMPS &&
             std::string(e.what()).find("mps") != std::string::npos) {
@@ -360,73 +360,6 @@ bool YoloSegProcessor::InitializeModel() {
     }
 }
 
-// 将Gst帧转换为Mat
-cv::Mat YoloSegProcessor::ConvertGstFrameToMat(GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int            width  = GST_VIDEO_FRAME_WIDTH(&frame);
-    int            height = GST_VIDEO_FRAME_HEIGHT(&frame);
-
-    cv::Mat result;
-    switch (format) {
-        case GST_VIDEO_FORMAT_RGB: {
-            cv::Mat rgb_mat(height, width, CV_8UC3,
-                            GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                            GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            cv::cvtColor(rgb_mat, result, cv::COLOR_RGB2BGR);
-            break;
-        }
-        case GST_VIDEO_FORMAT_BGR: {
-            result = cv::Mat(height, width, CV_8UC3,
-                             GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                             GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0))
-                         .clone();
-            break;
-        }
-        default:
-            GST_ERROR("Unsupported format for YoloSeg: %s",
-                      gst_video_format_to_string(format));
-            result = cv::Mat::zeros(height, width, CV_8UC3);
-            break;
-    }
-    return result;
-}
-
-// 将Mat写回Gst帧
-void YoloSegProcessor::ConvertMatToGstFrame(const cv::Mat& mat,
-                                            GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int            width  = GST_VIDEO_FRAME_WIDTH(&frame);
-    int            height = GST_VIDEO_FRAME_HEIGHT(&frame);
-
-    if (mat.cols != width || mat.rows != height) {
-        GST_WARNING("Mat size mismatch: expected %dx%d, got %dx%d", width,
-                    height, mat.cols, mat.rows);
-    }
-
-    switch (format) {
-        case GST_VIDEO_FORMAT_RGB: {
-            cv::Mat rgb_mat;
-            cv::cvtColor(mat, rgb_mat, cv::COLOR_BGR2RGB);
-            cv::Mat dst(height, width, CV_8UC3,
-                        GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                        GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            rgb_mat.copyTo(dst);
-            break;
-        }
-        case GST_VIDEO_FORMAT_BGR: {
-            cv::Mat dst(height, width, CV_8UC3,
-                        GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                        GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-            mat.copyTo(dst);
-            break;
-        }
-        default:
-            GST_WARNING("Unsupported output format: %s",
-                        gst_video_format_to_string(format));
-            break;
-    }
-}
-
 // 图像预处理
 YoloSegProcessor::PreprocessResult YoloSegProcessor::PreprocessImage(
     const cv::Mat& image) {
@@ -454,11 +387,9 @@ YoloSegProcessor::PreprocessResult YoloSegProcessor::PreprocessImage(
     resized.copyTo(padded(cv::Rect(prep.pad_x, prep.pad_y, prep.new_size.width,
                                    prep.new_size.height)));
 
-    cv::Mat rgb;
-    cv::cvtColor(padded, rgb, cv::COLOR_BGR2RGB);
-    rgb.convertTo(rgb, CV_32F, 1.0 / 255.0);
+    padded.convertTo(padded, CV_32F, 1.0 / 255.0);
 
-    at::Tensor tensor = at::from_blob(rgb.data, {input_size_, input_size_, 3},
+    at::Tensor tensor = at::from_blob(padded.data, {input_size_, input_size_, 3},
                                       at::TensorOptions().dtype(at::kFloat))
                             .clone();
     tensor      = tensor.permute({2, 0, 1});

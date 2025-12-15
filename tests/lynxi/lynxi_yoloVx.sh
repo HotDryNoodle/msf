@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Copyright (C) 2025 MSF Project
 
 set -e  # Exit on any error
@@ -69,7 +69,7 @@ print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
 
 # =================================自定义部分
-FILTER_ELEM="imagefiltertest"
+FILTER_ELEM="YoloxDetection"
 export GST_DEBUG="*:WARNING,$FILTER_ELEM:4"
 print_status "  GST_DEBUG: $GST_DEBUG"
 
@@ -116,8 +116,9 @@ test_mp4filter() {
     local pipeline="filesrc location=${DATA_FILE} \
         ! qtdemux name=demux \
         demux.video_0 ! queue ! decodebin ! videoconvert \
-        ! $FILTER_ELEM ! videoconvert \
-        ! x264enc ! qtmux ! filesink location=${output_fn}"
+        ! $FILTER_ELEM yolo-type=2 model-path=../../data/Net_V9T \
+          nms-threshold=0.3 confidence-threshold=0.6 \
+        ! videoconvert ! x264enc ! qtmux ! filesink location=${output_fn}"
 
     print_status "Launching pipeline >>>"
     print_status "$pipeline"

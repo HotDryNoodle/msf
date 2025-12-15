@@ -279,15 +279,13 @@ static bool write_buffer_to_file(GstBaseSink    *basesink,
         case GST_VIDEO_FORMAT_BGR: {
             image = cv::Mat(height, width, CV_8UC3,
                             GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                            GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0))
-                        .clone();
+                            GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
             break;
         }
         case GST_VIDEO_FORMAT_GRAY8: {
             image = cv::Mat(height, width, CV_8UC1,
                             GST_VIDEO_FRAME_PLANE_DATA(&frame, 0),
-                            GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0))
-                        .clone();
+                            GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
             break;
         }
         default: {

@@ -125,7 +125,7 @@ pipeline {
                     fi
                     
                     # 进入目标目录
-                    cd tests/binsrc_filtertest
+                    cd tests/cpu_only
 
                     # 运行测试程序
                     echo "运行测试程序: ./test_binfilesrc_imagefilter.sh"
@@ -144,7 +144,7 @@ pipeline {
             post {
                 success {
                     // 测试通过后，把“最终”产物收走
-                    archiveArtifacts artifacts: 'tests/binsrc_filtertest/*.webm',
+                    archiveArtifacts artifacts: 'tests/cpu_only/*.webm',
                                 fingerprint: true,
                                 allowEmptyArchive: false
                 }

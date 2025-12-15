@@ -66,10 +66,6 @@ class YoloSegProcessor : public IAlgorithmProcessor {
 
     // 初始化模型
     bool InitializeModel();
-    // 将Gst帧转换为Mat
-    cv::Mat ConvertGstFrameToMat(GstVideoFrame& frame);
-    // 将Mat写回Gst帧
-    void ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame);
     // 图像预处理
     PreprocessResult PreprocessImage(const cv::Mat& image);
     // 输出后处理

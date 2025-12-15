@@ -33,8 +33,6 @@ private:
     bool InitializeModel();
     void LoadLabels();
     at::Tensor PreprocessImage(const cv::Mat& image);
-    cv::Mat ConvertGstFrameToMat(GstVideoFrame& frame);
-    void ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame);
     
     // Config
     std::string model_path_;

@@ -73,8 +73,6 @@ private:
     
     // Helper methods
     bool InitializeModel();
-    cv::Mat ConvertGstFrameToMat(GstVideoFrame& frame);
-    void ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame);
     at::Tensor PreprocessImage(const cv::Mat& image);
     std::vector<Detection> PostprocessOutput(const at::Tensor& output, 
                                             const cv::Size& original_size);

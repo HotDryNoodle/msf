@@ -48,7 +48,7 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrame(GstVideoFrame& in_frame, GstV
 
     try {
         // 1. Convert to cv::Mat
-        cv::Mat input_image = ConvertGstFrameToMat(in_frame);
+        cv::Mat input_image = until::ConvertGstFrameToMat(in_frame);
         
         // 2. Preprocess
         at::Tensor input_tensor = PreprocessImage(input_image);
@@ -111,7 +111,7 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrameIp(GstVideoFrame& frame) {
 
     try {
         // 1. Convert to cv::Mat (read-only, no modification needed)
-        cv::Mat input_image = ConvertGstFrameToMat(frame);
+        cv::Mat input_image = until::ConvertGstFrameToMat(frame);
         
         // 2. Preprocess
         at::Tensor input_tensor = PreprocessImage(input_image);
@@ -244,47 +244,6 @@ at::Tensor ClassifierMpsProcessor::PreprocessImage(const cv::Mat& image) {
     tensor = tensor.to(device_);
     
     return tensor;
-}
-
-cv::Mat ClassifierMpsProcessor::ConvertGstFrameToMat(GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int width = GST_VIDEO_FRAME_WIDTH(&frame);
-    int height = GST_VIDEO_FRAME_HEIGHT(&frame);
-    
-    cv::Mat result;
-    if (format == GST_VIDEO_FORMAT_RGB) {
-        result = cv::Mat(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-    } else if (format == GST_VIDEO_FORMAT_GRAY8) {
-        result = cv::Mat(height, width, CV_8UC1, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-    } else {
-        // Handle other formats if needed
-        result = cv::Mat::zeros(height, width, CV_8UC3);
-    }
-    return result;
-}
-
-void ClassifierMpsProcessor::ConvertMatToGstFrame(const cv::Mat& mat, GstVideoFrame& frame) {
-    GstVideoFormat format = GST_VIDEO_FRAME_FORMAT(&frame);
-    int width = GST_VIDEO_FRAME_WIDTH(&frame);
-    int height = GST_VIDEO_FRAME_HEIGHT(&frame);
-    
-    if (format == GST_VIDEO_FORMAT_RGB) {
-        cv::Mat dst(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-        cv::cvtColor(mat, dst, cv::COLOR_BGR2RGB);
-    } else if (format == GST_VIDEO_FORMAT_BGR) {
-        cv::Mat dst(height, width, CV_8UC3, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-        mat.copyTo(dst);
-    } else if (format == GST_VIDEO_FORMAT_GRAY8) {
-        cv::Mat dst(height, width, CV_8UC1, GST_VIDEO_FRAME_PLANE_DATA(&frame, 0), GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0));
-        // If mat is grayscale, copy directly; if color, convert to grayscale
-        if (mat.channels() == 1) {
-            mat.copyTo(dst);
-        } else {
-            cv::Mat gray;
-            cv::cvtColor(mat, gray, cv::COLOR_BGR2GRAY);
-            gray.copyTo(dst);
-        }
-    }
 }
 
 PropertyDefinitions ClassifierMpsProcessor::GetPropertyDefinitions() const {
