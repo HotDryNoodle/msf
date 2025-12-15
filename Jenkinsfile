@@ -129,12 +129,12 @@ pipeline {
 
                     # 运行测试程序
                     echo "运行测试程序: ./test_binfilesrc_imagefilter.sh"
-                    #./test_binfilesrc_imagefilter.sh
+                    ./test_binfilesrc_imagefilter.sh
                     
                     if [ $? -eq 0 ]; then
-                        echo "✓ 测试程序 mp4_filter.sh 执行成功"
+                        echo "✓ 测试程序 test_binfilesrc.sh 执行成功"
                     else
-                        echo "✗ 测试程序 mp4_filter.sh 执行失败"
+                        echo "✗ 测试程序 test_binfilesrc.sh 执行失败"
                         exit 1
                     fi
                     
