@@ -141,7 +141,41 @@ else
     warning('Eigen依赖未找到')
 endif
 
+# fmt依赖（强制从源码构建，确保版本与 libtorch 一致为 11.2.0）
+# 注意：不使用 dependency() 的 fallback，而是直接使用 subproject 强制从源码构建
+fmt_subproject = subproject('fmt', 
+    required: true,
+    default_options: ['default_library=shared']
+)
+fmt_dep = fmt_subproject.get_variable('fmt_dep')
+msf_dependencies += {'fmt_dep': fmt_dep}
+project_config.set('HAVE_FMT', true)
+message('fmt依赖配置完成 (版本: 11.2.0，从源码构建)')
 
+# spdlog 依赖：统一用枚举模式控制 shared/static/header_only
+spdlog_mode = get_option('spdlog_mode')  # 'shared' | 'static' | 'header_only'
+spdlog_default_lib = spdlog_mode == 'shared' ? 'shared' : 'static'
+spdlog_compile_library = spdlog_mode != 'header_only'
+
+spdlog_subproject = subproject('spdlog',
+    required: true,
+    default_options: [
+        'default_library=' + spdlog_default_lib,
+        'compile_library=' + (spdlog_compile_library ? 'true' : 'false'),
+        'external_fmt=enabled',
+        'std_format=disabled',
+        'tests=disabled'
+    ]
+)
+spdlog_dep = spdlog_subproject.get_variable('spdlog_dep')
+if spdlog_dep.found()
+    msf_dependencies += {'spdlog_dep': spdlog_dep}
+    project_config.set('HAVE_SPDLOG', true)
+    project_config.set('SPDLOG_MODE', '"@0@"'.format(spdlog_mode))
+    message('spdlog依赖配置完成 (mode: @0@)'.format(spdlog_mode))
+else
+    error('spdlog依赖未找到，日志系统需要此依赖')
+endif
 
 # ===== 全局配置文件生成 =====
 configure_file(
@@ -171,7 +205,8 @@ summary_info = {
   'OpenCV' : msf_dependencies.has_key('opencv_dep'),
   'LibTorch' : msf_dependencies.has_key('pytorch_dep'),
   'MPS Support' : project_config.has('MPS_SUPPORT'),
-  'Lynxi' : msf_dependencies.has_key('lynxi_dep')
+  'Lynxi' : msf_dependencies.has_key('lynxi_dep'),
+  'spdlog' : msf_dependencies.has_key('spdlog_dep')
 }
 
 summary(summary_info, section: 'MSF构建配置')

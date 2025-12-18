@@ -3,12 +3,31 @@
  */
 
 #include "algorithm_factory.hpp"
+#include "../public/logger/msf_logger.hpp"
+#include "../public/logger/gst_log_bridge.hpp"
 #include <gst/gst.h>
+#include <cstdlib>
 
 // Plugin initialization function
 extern "C" {
 static gboolean plugin_init(GstPlugin *plugin) {
     GST_DEBUG_CATEGORY_INIT(GST_CAT_DEFAULT, "msffilters", 0, "MSF Filter Elements");
+    
+    // 确保 GstLogBridge 已安装（如果环境变量允许）
+    if (!msf::log::GstLogBridge::IsInstalled()) {
+        // 检查环境变量
+        const char* bridge_env = std::getenv("MSF_GST_BRIDGE");
+        bool should_install = true;
+        
+        if (bridge_env && std::string(bridge_env) == "0") {
+            should_install = false;
+        }
+        
+        if (should_install) {
+            msf::log::GstLogBridge::Install();
+            MSF_INFO("GStreamer log bridge installed in msffilters plugin");
+        }
+    }
     
     // Initialize the algorithm factory (this will trigger static registrations)
     msf::AlgorithmFactory& factory = msf::AlgorithmFactory::GetInstance();

@@ -1,0 +1,9 @@
+[wrap-file]
+directory = fmt-11.2.0
+source_url = https://github.com/fmtlib/fmt/releases/download/11.2.0/fmt-11.2.0.zip
+source_filename = fmt-11.2.0.zip
+source_hash = 203eb4e8aa0d746c62d8f903df58e0419e3751591bb53ff971096eaa0ebd4ec3
+patch_directory = fmt
+
+[provide]
+fmt = fmt_dep

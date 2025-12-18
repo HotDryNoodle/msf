@@ -5,9 +5,27 @@
 #include <gst/gst.h>
 #include "img_scan_src.hpp"
 #include "format_factory.hpp"
+#include "../public/logger/msf_logger.hpp"
+#include "../public/logger/gst_log_bridge.hpp"
+#include <cstdlib>
 
 static gboolean plugin_init(GstPlugin *plugin) {
     gboolean ret = TRUE;
+
+    // 确保 GstLogBridge 已安装（如果环境变量允许）
+    if (!msf::log::GstLogBridge::IsInstalled()) {
+        const char* bridge_env = std::getenv("MSF_GST_BRIDGE");
+        bool should_install = true;
+        
+        if (bridge_env && std::string(bridge_env) == "0") {
+            should_install = false;
+        }
+        
+        if (should_install) {
+            msf::log::GstLogBridge::Install();
+            MSF_INFO("GStreamer log bridge installed in msfsrc plugin");
+        }
+    }
 
     // Auto-register all format source elements from FormatFactory
     auto& factory = msf::FormatFactory::GetInstance();

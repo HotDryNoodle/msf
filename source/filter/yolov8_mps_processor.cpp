@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstring>
 #include <random>
+#include "../../public/unit.hpp"
 
 // 使用增强版宏生成专属 GStreamer 元素类型和属性支持
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(

@@ -9,7 +9,7 @@ filter_deps = [
     msf_dependencies['gst_base_dep'],
     msf_dependencies['gst_video_dep'],
     msf_dependencies['opencv_dep'],
-    module_dependencies['msf_public_dep']  # Direct access - fail fast if not found
+    module_dependencies['msf_public_dep']  # Direct access - fail fast if not found (includes spdlog)
 ]
 
 # ===== 源码组织 =====
@@ -138,7 +138,8 @@ msf_filters_lib = library('gst' + plugin_name,
     dependencies: filter_deps,
     install: true,
     install_dir: join_paths(meson.project_source_root(), 
-                           project_config.get('PLUGINS_INSTALL_DIR').strip('"'))
+                           project_config.get('PLUGINS_INSTALL_DIR').strip('"')),
+    install_rpath : host_machine.system() == 'darwin' ? '@loader_path' : '$ORIGIN'
 )
 # ===== 依赖导出 =====
 msf_filters_dep = declare_dependency(

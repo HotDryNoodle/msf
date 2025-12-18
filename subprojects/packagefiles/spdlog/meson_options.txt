@@ -1,0 +1,13 @@
+# spdlog 构建选项
+
+option('compile_library', type: 'boolean', value: true,
+       description: '编译为库而非 header-only')
+
+option('external_fmt', type: 'feature', value: 'enabled',
+       description: '使用外部 fmt 库')
+
+option('std_format', type: 'feature', value: 'disabled',
+       description: '使用 C++20 std::format（需要 C++20）')
+
+option('tests', type: 'feature', value: 'disabled',
+       description: '编译测试')

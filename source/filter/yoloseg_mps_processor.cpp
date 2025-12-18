@@ -8,6 +8,7 @@
 #include <gst/video/video.h>
 
 #include <algorithm>
+#include "../public/unit.hpp"
 
 // 注册 GStreamer 元素
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(

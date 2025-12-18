@@ -3,12 +3,14 @@
  */
 
 #include "classifier_mps_processor.hpp"
-#include "meta_classification.hpp"
-#include "meta_factory.hpp"
+
 
 #include <gst/gst.h>
 #include <fstream>
 #include <algorithm>
+#include "meta_classification.hpp"
+#include "meta_factory.hpp"
+#include "../../public/unit.hpp"
 
 // Define GST element
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
@@ -48,7 +50,7 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrame(GstVideoFrame& in_frame, GstV
 
     try {
         // 1. Convert to cv::Mat
-        cv::Mat input_image = until::ConvertGstFrameToMat(in_frame);
+        cv::Mat input_image = util::ConvertGstFrameToMat(in_frame);
         
         // 2. Preprocess
         at::Tensor input_tensor = PreprocessImage(input_image);
@@ -111,7 +113,7 @@ GstFlowReturn ClassifierMpsProcessor::ProcessFrameIp(GstVideoFrame& frame) {
 
     try {
         // 1. Convert to cv::Mat (read-only, no modification needed)
-        cv::Mat input_image = until::ConvertGstFrameToMat(frame);
+        cv::Mat input_image = util::ConvertGstFrameToMat(frame);
         
         // 2. Preprocess
         at::Tensor input_tensor = PreprocessImage(input_image);

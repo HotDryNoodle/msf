@@ -24,6 +24,12 @@ option('enable_opencv', type: 'boolean', value: false,
 option('enable_libtorch', type: 'boolean', value: false, 
        description: '启用LibTorch依赖（用于深度学习推理）')
 
+# spdlog 构建模式：shared / static / header_only
+option('spdlog_mode', type: 'combo',
+       choices: ['shared', 'static', 'header_only'],
+       value: 'shared',
+       description: 'spdlog 构建模式，默认 shared，支持 static 或 header_only')
+
 option('enable_lynxi', type: 'boolean', value: false, 
        description: '启用Lynxi依赖（交叉编译时）')
 
