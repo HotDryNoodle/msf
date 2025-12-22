@@ -13,6 +13,7 @@
 #include "../msf_export.hpp"
 #include "log_category.hpp"
 #include "log_category_registry.hpp"
+#include "predefined_categories.hpp"
 
 #include <spdlog/spdlog.h>
 #include <spdlog/async.h>
@@ -169,7 +170,7 @@ private:
 
 template<typename... Args>
 void MsfLogger::Log(LogLevel level, const LogCategory* cat,
-                    const char* file, int line, const char* func,
+                    const char* /*file*/, int line, const char* func,
                     const char* fmt, Args&&... args) {
     if (!ShouldLog(level, cat)) {
         return;
@@ -179,21 +180,21 @@ void MsfLogger::Log(LogLevel level, const LogCategory* cat,
         return;
     }
 
-    // 构建带分类的日志消息
     std::string category_name = cat ? cat->GetName() : "MSF";
-    
+
     try {
-        // 使用 spdlog 格式化
+        // 格式化用户传入内容
         std::string formatted = fmt::format(fmt::runtime(fmt), std::forward<Args>(args)...);
-        
+        // 拼接源码位置信息: [line:line func] msg
+        std::string formatted_full = fmt::format("[{}:{}] {}", func, line, formatted);
+
         // 设置 logger 名称为分类名
         logger_->set_pattern(current_config_.pattern);
-        
+
         // 临时创建带分类名的 logger 进行输出
         auto temp_logger = logger_->clone(category_name);
-        temp_logger->log(ToSpdlogLevel(level), "{}", formatted);
+        temp_logger->log(ToSpdlogLevel(level), "{}", formatted_full);
     } catch (const fmt::format_error& e) {
-        // 格式化错误，输出原始消息
         logger_->error("Log format error: {} - original: {}", e.what(), fmt);
     }
 }
@@ -236,6 +237,30 @@ void MsfLogger::Log(LogLevel level, const LogCategory* cat,
 #define MSF_CAT_WARNING(cat, ...) MSF_LOG_IMPL(msf::log::LogLevel::Warning, &(cat), __VA_ARGS__)
 #define MSF_CAT_ERROR(cat, ...)   MSF_LOG_IMPL(msf::log::LogLevel::Error, &(cat), __VA_ARGS__)
 #define MSF_CAT_FATAL(cat, ...)   MSF_LOG_IMPL(msf::log::LogLevel::Fatal, &(cat), __VA_ARGS__)
+
+/**
+ * @brief 预定义分类的便捷宏（Filter / Source / Sink）
+ */
+#define FILTER_TRACE(...)   MSF_LOG_IMPL(msf::log::LogLevel::Trace, msf::log::GetFilterCategory(), __VA_ARGS__)
+#define FILTER_DEBUG(...)   MSF_LOG_IMPL(msf::log::LogLevel::Debug, msf::log::GetFilterCategory(), __VA_ARGS__)
+#define FILTER_INFO(...)    MSF_LOG_IMPL(msf::log::LogLevel::Info, msf::log::GetFilterCategory(), __VA_ARGS__)
+#define FILTER_WARNING(...) MSF_LOG_IMPL(msf::log::LogLevel::Warning, msf::log::GetFilterCategory(), __VA_ARGS__)
+#define FILTER_ERROR(...)   MSF_LOG_IMPL(msf::log::LogLevel::Error, msf::log::GetFilterCategory(), __VA_ARGS__)
+#define FILTER_FATAL(...)   MSF_LOG_IMPL(msf::log::LogLevel::Fatal, msf::log::GetFilterCategory(), __VA_ARGS__)
+
+#define SRC_TRACE(...)   MSF_LOG_IMPL(msf::log::LogLevel::Trace, msf::log::GetSrcCategory(), __VA_ARGS__)
+#define SRC_DEBUG(...)   MSF_LOG_IMPL(msf::log::LogLevel::Debug, msf::log::GetSrcCategory(), __VA_ARGS__)
+#define SRC_INFO(...)    MSF_LOG_IMPL(msf::log::LogLevel::Info, msf::log::GetSrcCategory(), __VA_ARGS__)
+#define SRC_WARNING(...) MSF_LOG_IMPL(msf::log::LogLevel::Warning, msf::log::GetSrcCategory(), __VA_ARGS__)
+#define SRC_ERROR(...)   MSF_LOG_IMPL(msf::log::LogLevel::Error, msf::log::GetSrcCategory(), __VA_ARGS__)
+#define SRC_FATAL(...)   MSF_LOG_IMPL(msf::log::LogLevel::Fatal, msf::log::GetSrcCategory(), __VA_ARGS__)
+
+#define SINK_TRACE(...)   MSF_LOG_IMPL(msf::log::LogLevel::Trace, msf::log::GetSinkCategory(), __VA_ARGS__)
+#define SINK_DEBUG(...)   MSF_LOG_IMPL(msf::log::LogLevel::Debug, msf::log::GetSinkCategory(), __VA_ARGS__)
+#define SINK_INFO(...)    MSF_LOG_IMPL(msf::log::LogLevel::Info, msf::log::GetSinkCategory(), __VA_ARGS__)
+#define SINK_WARNING(...) MSF_LOG_IMPL(msf::log::LogLevel::Warning, msf::log::GetSinkCategory(), __VA_ARGS__)
+#define SINK_ERROR(...)   MSF_LOG_IMPL(msf::log::LogLevel::Error, msf::log::GetSinkCategory(), __VA_ARGS__)
+#define SINK_FATAL(...)   MSF_LOG_IMPL(msf::log::LogLevel::Fatal, msf::log::GetSinkCategory(), __VA_ARGS__)
 
 // ============================================================================
 // 便捷初始化函数

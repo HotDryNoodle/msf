@@ -13,6 +13,7 @@ public_sources = [
   'logger/log_category_registry.cpp',
   'logger/msf_logger.cpp',
   'logger/gst_log_bridge.cpp',
+  'logger/predefined_categories.cpp',
   'logger/logger_auto_init.cpp'
 ]
 
@@ -32,7 +33,8 @@ public_headers = [
   'logger/log_category.hpp',
   'logger/log_category_registry.hpp',
   'logger/msf_logger.hpp',
-  'logger/gst_log_bridge.hpp'
+  'logger/gst_log_bridge.hpp',
+  'logger/predefined_categories.hpp'
 ]
 
 # 检测是否为 Windows 平台

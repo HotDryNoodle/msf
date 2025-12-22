@@ -53,7 +53,9 @@ if is_shared_lib
 endif
 
 # 依赖列表
-spdlog_deps = []
+
+thread_dep = dependency('threads')   # 跨平台，Linux 会自动展开为 -pthread
+spdlog_deps = [thread_dep]
 spdlog_user_args = []
 
 # 外部 fmt 依赖
@@ -70,6 +72,13 @@ endif
 if compile_library
     # 动态/静态编译库时，传递编译宏
     lib_user_args = ['-DSPDLOG_COMPILED_LIB', '-DSPDLOG_SHARED_LIB'] + spdlog_user_args
+    
+    rpath_map = {
+        'darwin': '@loader_path',
+        'linux': '$ORIGIN',
+        'windows': ''
+    }
+    install_rpath = rpath_map.get(host_machine.system(), '')
 
     spdlog_lib = library('spdlog',
         spdlog_sources,
@@ -79,8 +88,7 @@ if compile_library
         link_args: spdlog_link_args,
         install: true,
         install_dir: join_paths(meson.global_source_root(), 'MSF_PLUGINS/' + host_machine.system() + '-' + host_machine.cpu_family()),
-        install_rpath : is_shared_lib and host_machine.system() == 'darwin' ? '@loader_path' :
-                        is_shared_lib and host_machine.system() != 'windows' ? '$ORIGIN' : ''
+        install_rpath : install_rpath,
         # 不使用 gnu_symbol_visibility，而是通过 cpp_args 控制
     )
     

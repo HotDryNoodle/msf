@@ -15,6 +15,7 @@
 #include "meta_cdg00_impl.hpp"
 #include "meta_factory.hpp"
 #include "unit.hpp"
+#include "msf_logger.hpp"
 
 // Register as algorithm element
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
@@ -71,7 +72,6 @@ GstFlowReturn AttchMetaCDG00Processor::ProcessFrameIp(GstVideoFrame &frame) {
         GST_WARNING("Frame buffer is null in AttchMetaCDG00Processor");
         return GST_FLOW_OK;
     }
-
     auto meta_opt = MetaFactory::GetMetaFromBuffer<MetaCDG00Impl>(buffer);
     if (!meta_opt.has_value()) {
         // 没有 CDG00 meta，直接透传
