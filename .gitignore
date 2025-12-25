@@ -76,6 +76,8 @@ data/
 !data/READE.md
 tests/**/*.mp4
 tests/**/*.webm
+tests/**/*.gray
+tests/**/*.rgb
 
 # 三方依赖
 subprojects/*

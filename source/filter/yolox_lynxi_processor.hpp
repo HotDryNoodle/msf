@@ -42,7 +42,7 @@ typedef struct YoloParam {
     float    score_threshold = 0.25f;
     float    nms_threshold   = 0.45f;
     int      nms_top_k       = 500u;
-    EChannelType type        = EChannelType::bgr;
+    EChannelType type        = EChannelType::rgb;   // 模型输入通道类型
     EYoloType yolo_type      = EYoloType::yolov5;
 } YoloParam;
 
@@ -101,6 +101,8 @@ class YolovXProcessor : public IAlgorithmProcessor {
 
     // IAlgorithmProcessor interface implementation
     GstFlowReturn ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) override;
+    bool SupportsInPlace() const override { return true; }
+    GstFlowReturn ProcessFrameIp(GstVideoFrame& frame) override;
     bool SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) override;
     
     // Property management methods (New property system)

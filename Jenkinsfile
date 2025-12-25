@@ -144,7 +144,7 @@ pipeline {
             post {
                 success {
                     // 测试通过后，把“最终”产物收走
-                    archiveArtifacts artifacts: 'tests/cpu_only/*.webm',
+                    archiveArtifacts artifacts: 'tests/cpu_only/raw.gray,tests/cpu_only/trace/**',
                                 fingerprint: true,
                                 allowEmptyArchive: false
                 }

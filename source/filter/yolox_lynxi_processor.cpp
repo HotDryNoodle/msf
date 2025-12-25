@@ -14,6 +14,7 @@
 #include "func.h"
 #include "yolovXPostProcess.h"
 #include "unit.hpp"
+#include "msf_logger.hpp"
 
 // #define TRACE (0)
 #ifndef TRACE
@@ -87,13 +88,13 @@ cv::Mat make_model_input(cv::Mat& input) {
     else {  // 输入三通道
         switch (lyn_param::kYoloParam.type) {
             case lyn_param::EChannelType::gray:
-                cv::cvtColor(input, output, cv::COLOR_BGR2GRAY);
+                cv::cvtColor(input, output, cv::COLOR_RGB2GRAY);
                 break;
             case lyn_param::EChannelType::rgb:
-                cv::cvtColor(input, output, cv::COLOR_BGR2RGB);
+                output = input.clone();
                 break;
             case lyn_param::EChannelType::bgr:
-                output = input.clone();
+                cv::cvtColor(input, output, cv::COLOR_RGB2BGR);
                 break;
             default:
                 output = input.clone();
@@ -174,11 +175,11 @@ void preProcessThread(uint32_t                             chipId,
             });
         img->imgInfo = info;
         // [out_put]:: img->imgData.slice(0, 1)
-        auto input_changle =
+        auto input_channel = 
             (lyn_param::kYoloParam.type == lyn_param::EChannelType::gray ? 1
                                                                          : 3);
         lynMemcpy(img->imgData.pointer(), model_input.ptr(),
-                  modelWidth * modelHeight * input_changle, ClientToServer);
+                  modelWidth * modelHeight * input_channel, ClientToServer);
         // img->imgData.slice(0, 1)
         qImage.put(img);
         // per_times++;
@@ -213,7 +214,7 @@ void inferThread(uint32_t                        chipId,
                  Queue<shared_ptr<InferRes>>&    qInferResult,
                  bool&                           preProcExit,
                  std::mutex&                     mtxPreProcExit) try {
-    CPUTimePoint inferStart;
+    // CPUTimePoint inferStart;
     Environment::GetInstance()->setContext(chipId);
 
     auto modelDesc = model.get_model_desc();
@@ -227,7 +228,7 @@ void inferThread(uint32_t                        chipId,
         new DataPool<CPUData>(20, model.get_outputs_size(), batchSize));
 
     while (1) {
-        CPUTimePoint predit_begin;
+// CPUTimePoint predit_begin;
         // 当模型输入图片队列没有可处理的数据，并且预处理线程已全部退出时，退出推理线程
         {
             std::lock_guard<std::mutex> l(mtxPreProcExit);
@@ -260,10 +261,10 @@ void inferThread(uint32_t                        chipId,
         modelOut.read(inferResult->inferData);
         qInferResult.put(inferResult);
         outPool.put(modelOut);
+// CPUTimePoint t2;
+// FILTER_INFO("infer time one pic::{}", getTimeInterval(predit_begin, t2));
     }
-    // CPUTimePoint t2;
-    // MY_PRINTF("[LYN inferThread] infer time::%f\ttimes::%d\n",
-    // getTimeInterval(inferStart, t2), infer_times.load());
+
 } catch (Error& e) {
     MY_PRINTF("chip %d occur error [inferThread1].\n", chipId);
     throw e;
@@ -320,7 +321,7 @@ void postProcessThread(uint32_t                     chipId,
                        std::vector<Detection>&      res_detect,
                        bool&                        inferExit,
                        std::mutex&                  mtxInferExit) try {
-    CPUTimePoint postStart;
+    // CPUTimePoint postStart;
     while (1) {
         {
             std::lock_guard<std::mutex> l(mtxInferExit);
@@ -337,7 +338,7 @@ void postProcessThread(uint32_t                     chipId,
         try {
             inferResult = qInferResult.get();
         } catch (QueueClosed& e) {
-            std::cerr <<"Chip:"<< chipId << " Caught exception: " << e.what() << std::endl;
+            // std::cerr <<"Chip:"<< chipId << " Caught exception: " << e.what() << std::endl;
             break;
         }
 
@@ -358,9 +359,7 @@ void postProcessThread(uint32_t                     chipId,
         // post_times.load()); using namespace std::literals;
         // std::this_thread::sleep_for(1ms);
     }
-    // CPUTimePoint postEnd;
-    // MY_PRINTF("[LYN postProcessThread] post_thread time:: %f\r\n",
-    // getTimeInterval(postStart, postEnd));
+    CPUTimePoint postEnd;
 } catch (Error& e) {
     MY_PRINTF("chip %d occur error [postProcessThread].\n", chipId);
     throw e;
@@ -408,6 +407,30 @@ GstFlowReturn YolovXProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
     return GST_FLOW_OK;
 }
 
+GstFlowReturn YolovXProcessor::ProcessFrameIp(GstVideoFrame& frame){
+    try {
+        // Run prediction on input frame
+        Predict(frame);
+        cv::Mat input_image = util::ConvertGstFrameToMat(frame);
+       // Draw detection results
+        for (auto&& m : res_detect_) {
+            cv::Point tl(m.bbox.xmin, m.bbox.ymin);
+            cv::Point br(m.bbox.xmax, m.bbox.ymax);
+            // 画矩形
+            cv::rectangle(input_image, tl, br, cv::Scalar(0, 255, 0), 2);
+            // 写注释
+            std::string text =
+                std::to_string(m.id) + ":" + std::to_string(m.score);
+            cv::putText(input_image, text, cv::Point(tl.x, tl.y - 10),
+                        cv::FONT_HERSHEY_SIMPLEX, 0.9, cv::Scalar(0, 255, 0),
+                        2);
+        }
+    } catch (const std::exception& e) {
+        GST_ERROR("YOLOvX Lyxin processing failed: %s", e.what());
+        return GST_FLOW_ERROR;
+    }
+    return GST_FLOW_OK;
+}
 bool YolovXProcessor::SetInfo(GstVideoInfo& in_info, GstVideoInfo& out_info) {
     if (GST_VIDEO_INFO_FORMAT(&in_info) == GST_VIDEO_INFO_FORMAT(&out_info)) {
         return true;

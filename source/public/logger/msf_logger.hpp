@@ -35,7 +35,7 @@ namespace log {
 struct MSF_API LogConfig {
     size_t async_queue_size = 8192;         ///< 异步队列大小
     size_t thread_pool_size = 1;            ///< 线程池大小
-    std::string pattern = "[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%n] %v";  ///< 日志格式
+    std::string pattern = "[%H:%M:%S.%e] [%^%l%$] [%n] %v";  ///< 日志格式
 
     bool console_enabled = true;            ///< 是否启用控制台输出
     bool file_enabled = false;              ///< 是否启用文件输出

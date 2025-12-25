@@ -136,7 +136,7 @@ private:
     
     // Helper methods - Utils
     void ResetStatistics();
-    std::vector<std::string> GetCocoClassNames();
+    std::vector<std::string> GetPrivateClassNames();
 };
 
 } // namespace msf

@@ -72,7 +72,9 @@ print_status "LD_LIBRARY_PATH: $LD_LIBRARY_PATH"
 # Set up environment variables
 export GST_DEBUG="*:WARNING,default:FIXME"
 print_status "  GST_DEBUG: $GST_DEBUG"
-
+export GST_TRACERS="proctime;interlatency;queuelevel"
+export GST_SHARK_LOCATION=$PROJECT_ROOT/tests/cpu_only/trace
+export MSF_GST_BRIDGE=1
 # Default data file
 DEFAULT_DATA_FILE="$PROJECT_ROOT/data/20250404142111_A1_0.dat"
 DATA_FILE="$DEFAULT_DATA_FILE"
@@ -130,10 +132,9 @@ test_msfsrc_imagefilter() {
 
     local pipeline="CDG00Src location=$DATA_FILE image-height=$image_height stride-lines=$stride_lines fps=30 do-timestamp=true \
         ! CDG00Overlay font-scale=20 font-thickness=3 \
-        ! videoconvert \
-        ! vp9enc target-bitrate=25000000 deadline=1000000 cpu-used=4 \
-        ! webmmux \
-        ! filesink location=cdg00_vp9.webm"
+        ! videoscale ! video/x-raw,format=GRAY8,width=1024,height=1024,framerate=30/1 \
+        ! videoconvert ! \
+        filesink location=raw.gray"
     
     print_status "Pipeline: $pipeline"
     print_status "Press Ctrl+C to stop the pipeline"
