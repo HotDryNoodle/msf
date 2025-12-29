@@ -10,7 +10,7 @@
 #ifndef __MSF_META_HPP__
 #define __MSF_META_HPP__
 
-#include "msf_export.hpp"
+#include "../msf_export.hpp"
 #include <string>
 #include <cstddef>
 #include <glib.h>

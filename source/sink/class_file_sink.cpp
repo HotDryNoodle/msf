@@ -10,9 +10,9 @@
 #include <filesystem>
 #include <opencv2/opencv.hpp>
 
-#include "meta_classification.hpp"
-#include "meta_factory.hpp"
-#include "meta_image_dir.hpp"
+#include "meta/meta_classification.hpp"
+#include "meta/meta_factory.hpp"
+#include "meta/meta_image_dir.hpp"
 
 namespace fs = std::filesystem;
 

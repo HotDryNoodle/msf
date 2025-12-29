@@ -10,7 +10,7 @@
 #ifndef __TRACKING_META_IMPL_HPP__
 #define __TRACKING_META_IMPL_HPP__
 
-#include "msf_export.hpp"
+#include "../msf_export.hpp"
 #include "msf_meta.hpp"
 #include <vector>
 #include <cstring>

@@ -37,6 +37,16 @@ processor_sources = files([
     'attch_meta_cdg00_processor.cpp'
 ])
 
+# Platform-agnostic meta-based DeepSort
+processor_sources += files([
+    'deepsort_processor.cpp'
+]) + deepsort_sources
+
+# Ensure Eigen dependency for DeepSort
+if not filter_deps.contains(msf_dependencies['eigen_dep'])
+    filter_deps += [msf_dependencies['eigen_dep']]
+endif
+
 # MPS 编译选项
 if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and \
     project_config.has('HAVE_OPENCV') and project_config.get('HAVE_OPENCV') and \
@@ -46,7 +56,7 @@ if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and 
         'deepsort_mps_processor.cpp',
         'classifier_mps_processor.cpp',
         'yoloseg_mps_processor.cpp'
-    ]) + deepsort_sources
+    ])
 
     # 添加必要的依赖（确保不重复添加）
     if not filter_deps.contains(msf_dependencies['pytorch_dep'])
@@ -59,17 +69,16 @@ if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and 
 endif
 
 # Lynxi处理器（条件编译）
-if  project_config.has('HAVE_LYNXI') and project_config.get('HAVE_LYNXI')
+if  project_config.has('HAVE_LYNXI') and project_config.get('HAVE_LYNXI') and \
     project_config.has('HAVE_OPENCV') and project_config.get('HAVE_OPENCV') and \
-    project_config.has('HAVE_EIGEN')  and project_config.has('HAVE_EIGEN')  
-
+    project_config.has('HAVE_EIGEN')  and project_config.get('HAVE_EIGEN')
     processor_sources += files([
         'yolox_lynxi_processor.cpp',
         'deepsort_lynxi_processor.cpp',
         'classifier_lynxi_processor.cpp',
         'yoloseg_lynxi_processor.cpp'
-    
-    ]) + deepsort_sources
+
+    ])
 
     # 添加必要的依赖（确保不重复添加）
     if not filter_deps.contains(msf_dependencies['lynxi_dep'])

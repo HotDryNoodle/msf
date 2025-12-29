@@ -5,7 +5,7 @@
 #ifndef __IMAGE_DIR_META_HPP__
 #define __IMAGE_DIR_META_HPP__
 
-#include "msf_export.hpp"
+#include "../msf_export.hpp"
 #include "msf_meta.hpp"
 #include <string>
 #include <cstring>

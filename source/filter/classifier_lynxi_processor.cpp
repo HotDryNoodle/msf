@@ -3,8 +3,8 @@
  */
 
 #include "classifier_lynxi_processor.hpp"
-#include "meta_classification.hpp"
-#include "meta_factory.hpp"
+#include "meta/meta_classification.hpp"
+#include "meta/meta_factory.hpp"
 #include "unit.hpp"
 
 #include <gst/gst.h>

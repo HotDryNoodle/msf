@@ -9,6 +9,8 @@
 #include <cstring>
 #include <random>
 #include "../../public/unit.hpp"
+#include "meta/meta_factory.hpp"
+#include "meta/meta_detect.hpp"
 
 // 使用增强版宏生成专属 GStreamer 元素类型和属性支持
 DEFINE_GST_ALGORITHM_ELEMENT_WITH_PROPERTIES(
@@ -84,6 +86,20 @@ GstFlowReturn Yolov8Processor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
         GST_DEBUG("YOLOv8 detected %zu objects in frame %llu",
                   detections.size(), 
                   static_cast<unsigned long long>(processed_frames_));
+
+        // Attach detection meta for downstream processors
+        {
+            MetaDetectImpl detect_meta;
+            detect_meta.detect_count = detections.size();
+            detect_meta.detects.reserve(detections.size());
+            for (const auto& det : detections) {
+                detect_meta.detects.emplace_back(det.bbox.x, det.bbox.y, det.bbox.width,
+                                                 det.bbox.height, det.confidence, det.class_id);
+            }
+            if (!MetaFactory::AddMetaToBuffer(out_frame.buffer, detect_meta)) {
+                GST_WARNING("Failed to add detection meta to buffer");
+            }
+        }
         
         // Draw detection results if enabled
         if (draw_detections_ && !detections.empty()) {
@@ -148,12 +164,19 @@ GstFlowReturn Yolov8Processor::ProcessFrameIp(GstVideoFrame& frame) {
                   detections.size(), 
                   static_cast<unsigned long long>(processed_frames_));
         
-        // Note: In in-place mode, we don't draw detections (draw_detections_ must be false)
-        // Image data is not modified, so no need to write back
-        // The frame buffer already contains the original image data
-        
-        // TODO: Add detection meta if needed (similar to ClassificationMeta)
-        // For now, we just do detection without modifying the image
+        // Attach detection meta for downstream processors
+        {
+            MetaDetectImpl detect_meta;
+            detect_meta.detect_count = detections.size();
+            detect_meta.detects.reserve(detections.size());
+            for (const auto& det : detections) {
+                detect_meta.detects.emplace_back(det.bbox.x, det.bbox.y, det.bbox.width,
+                                                 det.bbox.height, det.confidence, det.class_id);
+            }
+            if (!MetaFactory::AddMetaToBuffer(frame.buffer, detect_meta)) {
+                GST_WARNING("Failed to add detection meta to buffer (ip)");
+            }
+        }
         
     } catch (const std::exception& e) {
         // Handle MPS device fallback

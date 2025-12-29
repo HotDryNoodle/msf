@@ -10,7 +10,7 @@
 #ifndef __META_RSIMAGE_IMPL_HPP__
 #define __META_RSIMAGE_IMPL_HPP__
 
-#include "msf_export.hpp"
+#include "../msf_export.hpp"
 #include "msf_meta.hpp"
 #include <array>
 #include <string>

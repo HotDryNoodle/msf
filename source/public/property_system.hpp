@@ -19,7 +19,7 @@
 #include <new>
 #include <stdexcept>
 #include <memory>
-#include "msf_meta.hpp"
+#include "meta/msf_meta.hpp"
 
 namespace msf {
 

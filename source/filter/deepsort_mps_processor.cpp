@@ -9,7 +9,7 @@
 #include <cstring>
 #include <random>
 #include <ctime>
-#include "meta_factory.hpp"
+#include "meta/meta_factory.hpp"
 #include "unit.hpp"
 
 // Register GStreamer element with property support
@@ -664,10 +664,16 @@ std::vector<FEATURE> DeepsortProcessor::ExtractFeatures(const cv::Mat& image,
     // Move to CPU and convert to FEATURE format
     feature_output = feature_output.to(at::kCPU);
     auto feature_accessor = feature_output.accessor<float, 2>();
+    const int out_dim = feature_output.size(1);
+    const int copy_dim = std::min(k_feature_dim, out_dim);
     
     features.resize(detections.size());
     for (size_t i = 0; i < detections.size(); ++i) {
+        // zero init
         for (int j = 0; j < k_feature_dim; ++j) {
+            features[i][j] = 0.0f;
+        }
+        for (int j = 0; j < copy_dim; ++j) {
             features[i][j] = feature_accessor[i][j];
         }
     }

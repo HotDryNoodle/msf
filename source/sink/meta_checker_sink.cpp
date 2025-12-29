@@ -6,11 +6,11 @@
 #include <time.h>
 #include <string>
 
-#include "meta_tracking_impl.hpp"
-#include "meta_rs_image_impl.hpp"
-#include "meta_cdg00_impl.hpp"
-#include "meta_image_dir.hpp"
-#include "meta_factory.hpp"
+#include "meta/meta_tracking_impl.hpp"
+#include "meta/meta_rs_image_impl.hpp"
+#include "meta/meta_cdg00_impl.hpp"
+#include "meta/meta_image_dir.hpp"
+#include "meta/meta_factory.hpp"
 
 GST_DEBUG_CATEGORY_STATIC(meta_checker_sink_debug);
 #define GST_CAT_DEFAULT meta_checker_sink_debug

@@ -33,12 +33,16 @@ private:
     bool InitializeModel();
     void LoadLabels();
     at::Tensor PreprocessImage(const cv::Mat& image);
+    std::pair<at::Tensor, at::Tensor> ForwardWithFeatures(const at::Tensor& input_tensor);
+    at::Tensor PreprocessRois(const cv::Mat& image, const std::vector<cv::Rect>& rois);
+    std::vector<cv::Rect> BuildRoisFromMeta(GstBuffer* buffer, int img_w, int img_h);
     
     // Config
     std::string model_path_;
     std::string labels_file_;
     int input_size_;
     bool use_mps_;
+    bool use_detect_meta_;
 
     // State
     torch::jit::script::Module module_;

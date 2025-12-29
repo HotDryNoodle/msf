@@ -545,7 +545,12 @@ std::vector<FEATURE> DeepsortProcessor::ExtractFeatures(const cv::Mat& image,
         // 5. Convert to FEATURE format (Eigen vector)
         FEATURE feat;
         const int16_t* feature_ptr = reinterpret_cast<const int16_t*>(cpu_output.pointer());
+        const int output_dim = static_cast<int>(model_feature_->get_outputs_size());
+        const int copy_dim = std::min(k_feature_dim, output_dim);
         for (int j = 0; j < k_feature_dim; ++j) {
+            feat[j] = 0.0f;
+        }
+        for (int j = 0; j < copy_dim; ++j) {
             feat[j] = COMMON::half2float(feature_ptr[j]);
         }
         features[i] = feat;
