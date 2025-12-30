@@ -62,6 +62,7 @@ class ClassifierLynxiProcessor : public IAlgorithmProcessor {
     std::string labels_file_;     // labels file path
     int input_size_;              // Classification model input size
     PreProcessType pre_process_type_ = PreProcessType::RESIZE;
+    bool use_detect_meta_ = false; // Whether to use upstream detect meta for ROI classification
 
     bool model_loaded_ = false;   // Model loading status flag
 
@@ -90,6 +91,9 @@ class ClassifierLynxiProcessor : public IAlgorithmProcessor {
     
     // Helper methods - Labels
     void LoadLabels();
+
+    // Helper methods - ROI path
+    std::vector<cv::Rect> BuildRoisFromMeta(GstBuffer* buffer, int img_w, int img_h);
     
     // Helper methods - files classification
     void ImageFileClassification(std::string image_file_path, const uint8_t class_id);

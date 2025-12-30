@@ -3,9 +3,11 @@
  */
 
 #include "classifier_lynxi_processor.hpp"
-#include "meta/meta_classification.hpp"
+#include "meta/meta_cls_feature.hpp"
+#include "meta/meta_detect.hpp"
 #include "meta/meta_factory.hpp"
 #include "unit.hpp"
+#include "../unit/deepsort/dataType.h"
 
 #include <gst/gst.h>
 #include <fstream>
@@ -35,14 +37,17 @@ namespace msf {
 #define LABELS_FILE_KEY     "labels-file"
 #define INPUT_SIZE_KEY      "input-size"
 #define PREPROCESS_TYPE_KEY "preprocess-type"
+#define DEVICE_ID_KEY       "device-id"
+#define USE_DETECT_META_KEY "use-detect-meta"
 
 ClassifierLynxiProcessor::ClassifierLynxiProcessor()
     : model_path_(""),
       labels_file_(""),
       input_size_(224),
       pre_process_type_(PreProcessType::RESIZE),
+      use_detect_meta_(false),
       model_loaded_(false),
-      device_id_(0),
+      device_id_(1),
       send_stream_(nullptr),
       recv_stream_(nullptr),
       model_(nullptr) { }
@@ -309,35 +314,77 @@ GstFlowReturn ClassifierLynxiProcessor::ProcessFrame(GstVideoFrame& in_frame, Gs
     try {
         // 1. Convert to cv::Mat
         cv::Mat input_image = util::ConvertGstFrameToMat(in_frame);
-        
-        // 2. Preprocess
-        Environment::GetInstance()->setContext(device_id_);
-        lynsdk::LynData input_data(model_->get_inputs_size(), 1);
-        PreprocessForClassification(input_image, input_data);
-        
-        // 3. Inference
-        lynsdk::LynData output_data(model_->get_outputs_size(), 1);
-        model_->predict(*send_stream_, *recv_stream_, input_data, output_data);
-        send_stream_->wait();
-        recv_stream_->wait();
-        
-        // 4. Postprocess (Argmax - output is already confidence)
-        ClassificationResult result = PostprocessForClassification(output_data);
-        
-        GST_DEBUG("Classified: %d (%s), confidence: %.4f", 
-                  result.class_id, result.label.c_str(), result.confidence);
-        
-        // 5. Create and attach ClassificationMeta
-        MetaClassificationImpl cls_meta;
-        cls_meta.class_id = result.class_id;
-        cls_meta.label = result.label;
-        cls_meta.confidence = result.confidence;
-        
-        if (!MetaFactory::AddMetaToBuffer(out_frame.buffer, cls_meta)) {
-            GST_WARNING("Failed to add ClassificationMeta");
+        const int img_w = input_image.cols;
+        const int img_h = input_image.rows;
+
+        // 2. Build ROI list if needed
+        std::vector<cv::Rect> rois;
+        if (use_detect_meta_) {
+            rois = BuildRoisFromMeta(in_frame.buffer, img_w, img_h);
         }
-        
-        // 6. Copy image to out_frame (passthrough image)
+
+        // 3. Classification and feature meta
+        MetaClsFeatureImpl cls_feat_meta;
+
+        Environment::GetInstance()->setContext(device_id_);
+
+        if (!rois.empty()) {
+            // ROI path: loop each ROI (single inference per ROI)
+            cls_feat_meta.features.reserve(rois.size());
+            for (const auto& r : rois) {
+                cv::Rect safe = r & cv::Rect(0, 0, input_image.cols, input_image.rows);
+                if (safe.width <= 0 || safe.height <= 0) {
+                    continue;
+                }
+
+                cv::Mat crop = input_image(safe).clone();
+
+                lynsdk::LynData input_data(model_->get_inputs_size(), 1);
+                PreprocessForClassification(crop, input_data);
+
+                lynsdk::LynData output_data(model_->get_outputs_size(), 1);
+                model_->predict(*send_stream_, *recv_stream_, input_data, output_data);
+                send_stream_->wait();
+                recv_stream_->wait();
+
+                ClassificationResult result = PostprocessForClassification(output_data);
+
+                ClsFeatureObject obj;
+                obj.class_id   = result.class_id;
+                obj.confidence = result.confidence;
+                obj.feature.assign(k_feature_dim, 0.0f);
+
+                cls_feat_meta.features.push_back(std::move(obj));
+            }
+        } else {
+            // Whole image path
+            lynsdk::LynData input_data(model_->get_inputs_size(), 1);
+            PreprocessForClassification(input_image, input_data);
+
+            lynsdk::LynData output_data(model_->get_outputs_size(), 1);
+            model_->predict(*send_stream_, *recv_stream_, input_data, output_data);
+            send_stream_->wait();
+            recv_stream_->wait();
+
+            ClassificationResult result = PostprocessForClassification(output_data);
+
+            ClsFeatureObject obj;
+            obj.class_id   = result.class_id;
+            obj.confidence = result.confidence;
+            obj.feature.assign(k_feature_dim, 0.0f);
+
+            cls_feat_meta.features.push_back(std::move(obj));
+        }
+
+        cls_feat_meta.feature_count = cls_feat_meta.features.size();
+
+        if (!cls_feat_meta.features.empty()) {
+            if (!MetaFactory::AddMetaToBuffer(out_frame.buffer, cls_feat_meta)) {
+                GST_WARNING("Failed to add classification feature meta");
+            }
+        }
+
+        // 4. Copy image to out_frame (passthrough image)
         util::ConvertMatToGstFrame(input_image, out_frame);
         
     } catch (const std::exception& e) {
@@ -359,38 +406,71 @@ GstFlowReturn ClassifierLynxiProcessor::ProcessFrameIp(GstVideoFrame& frame) {
     try {
         // 1. Convert to cv::Mat (read-only, no modification needed)
         cv::Mat input_image = util::ConvertGstFrameToMat(frame);
-        
-        // 2. Preprocess
-        Environment::GetInstance()->setContext(device_id_);
-        lynsdk::LynData input_data(model_->get_inputs_size(), 1);
-        PreprocessForClassification(input_image, input_data);
-        
-        // 3. Inference
-        lynsdk::LynData output_data(model_->get_outputs_size(), 1);
-        model_->predict(*send_stream_, *recv_stream_, input_data, output_data);
-        send_stream_->wait();
-        recv_stream_->wait();
-        
-        // 4. Postprocess (Argmax - output is already confidence)
-        ClassificationResult result = PostprocessForClassification(output_data);
-        
-        GST_DEBUG("Classified: %d (%s), confidence: %.4f", 
-                  result.class_id, result.label.c_str(), result.confidence);
-        
-        // 5. Create and attach ClassificationMeta
-        // In in-place mode, buffer is the same, so ImageDirMeta already exists
-        // We only need to add our own meta (ClassificationMeta)
-        MetaClassificationImpl cls_meta;
-        cls_meta.class_id = result.class_id;
-        cls_meta.label = result.label;
-        cls_meta.confidence = result.confidence;
-        
-        if (!MetaFactory::AddMetaToBuffer(frame.buffer, cls_meta)) {
-            GST_WARNING("Failed to add ClassificationMeta");
+        const int img_w = input_image.cols;
+        const int img_h = input_image.rows;
+
+        // 2. Build ROI list if needed
+        std::vector<cv::Rect> rois;
+        if (use_detect_meta_) {
+            rois = BuildRoisFromMeta(frame.buffer, img_w, img_h);
         }
-        
-        // Note: Image data is not modified (passthrough), so no need to write back
-        // The frame buffer already contains the original image data
+
+        // 3. Classification and feature meta
+        MetaClsFeatureImpl cls_feat_meta;
+        Environment::GetInstance()->setContext(device_id_);
+
+        if (!rois.empty()) {
+            cls_feat_meta.features.reserve(rois.size());
+            for (const auto& r : rois) {
+                cv::Rect safe = r & cv::Rect(0, 0, input_image.cols, input_image.rows);
+                if (safe.width <= 0 || safe.height <= 0) {
+                    continue;
+                }
+                cv::Mat crop = input_image(safe).clone();
+
+                lynsdk::LynData input_data(model_->get_inputs_size(), 1);
+                PreprocessForClassification(crop, input_data);
+
+                lynsdk::LynData output_data(model_->get_outputs_size(), 1);
+                model_->predict(*send_stream_, *recv_stream_, input_data, output_data);
+                send_stream_->wait();
+                recv_stream_->wait();
+
+                ClassificationResult result = PostprocessForClassification(output_data);
+
+                ClsFeatureObject obj;
+                obj.class_id   = result.class_id;
+                obj.confidence = result.confidence;
+                obj.feature.assign(k_feature_dim, 0.0f);
+
+                cls_feat_meta.features.push_back(std::move(obj));
+            }
+        } else {
+            lynsdk::LynData input_data(model_->get_inputs_size(), 1);
+            PreprocessForClassification(input_image, input_data);
+
+            lynsdk::LynData output_data(model_->get_outputs_size(), 1);
+            model_->predict(*send_stream_, *recv_stream_, input_data, output_data);
+            send_stream_->wait();
+            recv_stream_->wait();
+
+            ClassificationResult result = PostprocessForClassification(output_data);
+
+            ClsFeatureObject obj;
+            obj.class_id   = result.class_id;
+            obj.confidence = result.confidence;
+            obj.feature.assign(k_feature_dim, 0.0f);
+
+            cls_feat_meta.features.push_back(std::move(obj));
+        }
+
+        cls_feat_meta.feature_count = cls_feat_meta.features.size();
+
+        if (!cls_feat_meta.features.empty()) {
+            if (!MetaFactory::AddMetaToBuffer(frame.buffer, cls_feat_meta)) {
+                GST_WARNING("Failed to add classification feature meta");
+            }
+        }
         
     } catch (const std::exception& e) {
         GST_ERROR("Classification processing failed: %s", e.what());
@@ -438,6 +518,15 @@ PropertyDefinitions ClassifierLynxiProcessor::GetPropertyDefinitions() const {
     defs.emplace_back(INPUT_SIZE_KEY, PROPERTY_TYPE_INTEGER, PropertyValue(224), "Input size");
     defs.emplace_back(PREPROCESS_TYPE_KEY, PROPERTY_TYPE_INTEGER, PropertyValue(static_cast<int>(PreProcessType::RESIZE)), 
                       "Preprocess type (0=PADDING, 1=RESIZE, 2=PADDING_RESIZE)");
+    PropertyDefinition device_def(DEVICE_ID_KEY, PROPERTY_TYPE_INTEGER, PropertyValue(0),
+                                  "Lynxi device id (0 or 1)");
+    device_def.min_value = Optional<PropertyValue>(PropertyValue(0));
+    device_def.max_value = Optional<PropertyValue>(PropertyValue(1));
+    defs.emplace_back(device_def);
+
+    PropertyDefinition use_detect_def(USE_DETECT_META_KEY, PROPERTY_TYPE_BOOLEAN, PropertyValue(false),
+                                      "Use upstream detection meta to classify ROIs");
+    defs.emplace_back(use_detect_def);
     return defs;
 }
 
@@ -458,6 +547,14 @@ bool ClassifierLynxiProcessor::SetProperty(const std::string& name, const Proper
             GST_WARNING("Invalid preprocess type value: %d, using RESIZE", type_value);
             pre_process_type_ = PreProcessType::RESIZE;
         }
+    } else if (name == DEVICE_ID_KEY) {
+        uint32_t new_id = static_cast<uint32_t>(value.Get<int>());
+        if (new_id != device_id_) {
+            device_id_ = new_id;
+            model_loaded_ = false; // require re-init
+        }
+    } else if (name == USE_DETECT_META_KEY) {
+        use_detect_meta_ = value.Get<bool>();
     } else {
         return false;
     }
@@ -469,6 +566,8 @@ PropertyValue ClassifierLynxiProcessor::GetProperty(const std::string& name) con
     if (name == LABELS_FILE_KEY) return PropertyValue(labels_file_);
     if (name == INPUT_SIZE_KEY) return PropertyValue(input_size_);
     if (name == PREPROCESS_TYPE_KEY) return PropertyValue(static_cast<int>(pre_process_type_));
+    if (name == DEVICE_ID_KEY) return PropertyValue(static_cast<int>(device_id_));
+    if (name == USE_DETECT_META_KEY) return PropertyValue(use_detect_meta_);
     return PropertyValue("");
 }
 
@@ -476,6 +575,34 @@ void ClassifierLynxiProcessor::ImageFileClassification(std::string image_file_pa
     // This method can be used for file-based classification if needed
     // For now, it's a placeholder as the main classification happens in ProcessFrame
     GST_DEBUG("ImageFileClassification called for: %s, class_id: %d", image_file_path.c_str(), class_id);
+}
+
+std::vector<cv::Rect> ClassifierLynxiProcessor::BuildRoisFromMeta(GstBuffer* buffer, int img_w, int img_h) {
+    std::vector<cv::Rect> rois;
+    auto meta_opt = MetaFactory::GetMetaFromBuffer<MetaDetectImpl>(buffer);
+    if (!meta_opt.has_value()) {
+        return rois;
+    }
+    const auto& det = meta_opt.value();
+    rois.reserve(det.detects.size());
+    for (const auto& d : det.detects) {
+        int x = static_cast<int>(std::round(d.bbox[0]));
+        int y = static_cast<int>(std::round(d.bbox[1]));
+        int w = static_cast<int>(std::round(d.bbox[2]));
+        int h = static_cast<int>(std::round(d.bbox[3]));
+        x = std::max(0, std::min(x, img_w - 1));
+        y = std::max(0, std::min(y, img_h - 1));
+        if (w <= 0 || h <= 0) {
+            continue;
+        }
+        if (x + w > img_w) w = img_w - x;
+        if (y + h > img_h) h = img_h - y;
+        if (w <= 1 || h <= 1) {
+            continue;
+        }
+        rois.emplace_back(x, y, w, h);
+    }
+    return rois;
 }
 
 } // namespace msf

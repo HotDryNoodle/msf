@@ -58,7 +58,7 @@ log_info "GST_TRACERS: $GST_TRACERS"
 
 # Defaults
 DEFAULT_DETECT_MODEL="$PROJECT_ROOT/data/best.torchscript"
-DEFAULT_CLS_MODEL="$PROJECT_ROOT/data/mobilenet/mobilenet_v2.torchscript"
+DEFAULT_CLS_MODEL="$PROJECT_ROOT/data/mobilenet/mobilenet_v2_with_embedding_pretrained.torchscript"
 DEFAULT_CLS_LABELS="$PROJECT_ROOT/data/mobilenet/imagenet_classes.txt"
 DEFAULT_DATA_FILE="$PROJECT_ROOT/data/13-2.mp4"
 OUTPUT_FILE="deepsort_output.mp4"

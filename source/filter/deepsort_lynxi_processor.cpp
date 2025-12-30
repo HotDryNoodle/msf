@@ -75,6 +75,9 @@ DeepsortProcessor::DeepsortProcessor()
     
     GST_INFO("DeepSort processor created with tracker ID: %lld", 
              static_cast<long long>(tracker_id_));
+    
+    if (InitializeModels()) models_initialized_ = true;
+    
 }
 
 DeepsortProcessor::~DeepsortProcessor() {

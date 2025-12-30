@@ -59,7 +59,7 @@ GstFlowReturn MetaDeepsortProcessor::ProcessFrameIp(GstVideoFrame& frame) {
     try {
         DETECTIONS detections = BuildDetectionsFromMeta(frame.buffer);
         if (detections.empty()) {
-            FILTER_INFO("MetaDeepsortProcessor: no detection meta found");
+            FILTER_DEBUG("MetaDeepsortProcessor: no detection meta found");
             return GST_FLOW_OK;
         }
 
@@ -69,6 +69,7 @@ GstFlowReturn MetaDeepsortProcessor::ProcessFrameIp(GstVideoFrame& frame) {
             std::vector<FEATURE> feats = BuildFeaturesFromMeta(cls_meta_opt.value());
             if (!feats.empty()) {
                 const size_t use_count = std::min(detections.size(), feats.size());
+FILTER_INFO("feats size:{}", feats.size());
                 for (size_t i = 0; i < use_count; ++i) {
                     detections[i].feature = feats[i];
                 }

@@ -78,6 +78,7 @@ tests/**/*.mp4
 tests/**/*.webm
 tests/**/*.gray
 tests/**/*.rgb
+tests/**/trace/
 
 # 三方依赖
 subprojects/*

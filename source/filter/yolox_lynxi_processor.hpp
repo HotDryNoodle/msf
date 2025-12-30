@@ -128,6 +128,7 @@ class YolovXProcessor : public IAlgorithmProcessor {
     uint32_t    deviceId_;
     uint32_t    streamNum_;
     std::string model_path_;
+    bool        draw_detections_;
 
   public:
     // protect preProcExit flag

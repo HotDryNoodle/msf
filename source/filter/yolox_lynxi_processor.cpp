@@ -15,6 +15,8 @@
 #include "yolovXPostProcess.h"
 #include "unit.hpp"
 #include "msf_logger.hpp"
+#include "meta/meta_detect.hpp"
+#include "meta/meta_factory.hpp"
 
 // #define TRACE (0)
 #ifndef TRACE
@@ -110,6 +112,8 @@ namespace msf {
 #define CONFIG_THRESHOLD_KEY "confidence-threshold"
 #define NMS_THRESHOLD_KEY "nms-threshold"
 #define YOLO_TYPE_KEY "yolo-type"
+#define DEVICE_ID_KEY "device-id"
+#define DRAW_DETECTIONS_KEY "draw-detections"
 
 bool Cutter::get_next(ImageInfo& res) {
     size_t max_x = ceil(float(width_ - crop_) / float(stride_)) + 1;
@@ -373,7 +377,10 @@ void ProcessResults(std::vector<Detection>& results) {
 }
 
 YolovXProcessor::YolovXProcessor()
-    : deviceId_(0), streamNum_(1), model_path_("../../data/Net_V9T") {}
+    : deviceId_(0)
+    , streamNum_(1)
+    , model_path_("../../data/Net_V9T")
+    , draw_detections_(true) {}
 
 GstFlowReturn YolovXProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFrame& out_frame) {
     try {
@@ -387,18 +394,36 @@ GstFlowReturn YolovXProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
                        GST_VIDEO_FRAME_PLANE_STRIDE(&out_frame, 0));
         input_image.copyTo(processed_image);
 
+        // Attach detection meta for downstream
+        if (!res_detect_.empty()) {
+            MetaDetectImpl detect_meta;
+            detect_meta.detect_count = res_detect_.size();
+            detect_meta.detects.reserve(res_detect_.size());
+            for (const auto& m : res_detect_) {
+                float w = m.bbox.xmax - m.bbox.xmin;
+                float h = m.bbox.ymax - m.bbox.ymin;
+                detect_meta.detects.emplace_back(m.bbox.xmin, m.bbox.ymin, w, h,
+                                                 m.score, m.id);
+            }
+            if (!MetaFactory::AddMetaToBuffer(out_frame.buffer, detect_meta)) {
+                GST_WARNING("Failed to add detection meta to buffer");
+            }
+        }
+
         // Draw detection results
-        for (auto&& m : res_detect_) {
-            cv::Point tl(m.bbox.xmin, m.bbox.ymin);
-            cv::Point br(m.bbox.xmax, m.bbox.ymax);
-            // 画矩形
-            cv::rectangle(processed_image, tl, br, cv::Scalar(0, 255, 0), 2);
-            // 写注释
-            std::string text =
-                std::to_string(m.id) + ":" + std::to_string(m.score);
-            cv::putText(processed_image, text, cv::Point(tl.x, tl.y - 10),
-                        cv::FONT_HERSHEY_SIMPLEX, 0.9, cv::Scalar(0, 255, 0),
-                        2);
+        if (draw_detections_) {
+            for (auto&& m : res_detect_) {
+                cv::Point tl(m.bbox.xmin, m.bbox.ymin);
+                cv::Point br(m.bbox.xmax, m.bbox.ymax);
+                // 画矩形
+                cv::rectangle(processed_image, tl, br, cv::Scalar(0, 255, 0), 2);
+                // 写注释
+                std::string text =
+                    std::to_string(m.id) + ":" + std::to_string(m.score);
+                cv::putText(processed_image, text, cv::Point(tl.x, tl.y - 10),
+                            cv::FONT_HERSHEY_SIMPLEX, 0.9, cv::Scalar(0, 255, 0),
+                            2);
+            }
         }
     } catch (const std::exception& e) {
         GST_ERROR("YOLOvX Lyxin processing failed: %s", e.what());
@@ -412,18 +437,36 @@ GstFlowReturn YolovXProcessor::ProcessFrameIp(GstVideoFrame& frame){
         // Run prediction on input frame
         Predict(frame);
         cv::Mat input_image = util::ConvertGstFrameToMat(frame);
+        // Attach detection meta for downstream
+        if (!res_detect_.empty()) {
+            MetaDetectImpl detect_meta;
+            detect_meta.detect_count = res_detect_.size();
+            detect_meta.detects.reserve(res_detect_.size());
+            for (const auto& m : res_detect_) {
+                float w = m.bbox.xmax - m.bbox.xmin;
+                float h = m.bbox.ymax - m.bbox.ymin;
+                detect_meta.detects.emplace_back(m.bbox.xmin, m.bbox.ymin, w, h,
+                                                 m.score, m.id);
+            }
+            if (!MetaFactory::AddMetaToBuffer(frame.buffer, detect_meta)) {
+                GST_WARNING("Failed to add detection meta to buffer (ip)");
+            }
+        }
+
        // Draw detection results
-        for (auto&& m : res_detect_) {
-            cv::Point tl(m.bbox.xmin, m.bbox.ymin);
-            cv::Point br(m.bbox.xmax, m.bbox.ymax);
-            // 画矩形
-            cv::rectangle(input_image, tl, br, cv::Scalar(0, 255, 0), 2);
-            // 写注释
-            std::string text =
-                std::to_string(m.id) + ":" + std::to_string(m.score);
-            cv::putText(input_image, text, cv::Point(tl.x, tl.y - 10),
-                        cv::FONT_HERSHEY_SIMPLEX, 0.9, cv::Scalar(0, 255, 0),
-                        2);
+        if (draw_detections_) {
+            for (auto&& m : res_detect_) {
+                cv::Point tl(m.bbox.xmin, m.bbox.ymin);
+                cv::Point br(m.bbox.xmax, m.bbox.ymax);
+                // 画矩形
+                cv::rectangle(input_image, tl, br, cv::Scalar(0, 255, 0), 2);
+                // 写注释
+                std::string text =
+                    std::to_string(m.id) + ":" + std::to_string(m.score);
+                cv::putText(input_image, text, cv::Point(tl.x, tl.y - 10),
+                            cv::FONT_HERSHEY_SIMPLEX, 0.9, cv::Scalar(0, 255, 0),
+                            2);
+            }
         }
     } catch (const std::exception& e) {
         GST_ERROR("YOLOvX Lyxin processing failed: %s", e.what());
@@ -471,6 +514,20 @@ PropertyDefinitions YolovXProcessor::GetPropertyDefinitions() const {
     yolo_type_def.max_value = Optional<PropertyValue>(PropertyValue(2));
     definitions.emplace_back(yolo_type_def);
 
+    // device id
+    PropertyDefinition device_def(DEVICE_ID_KEY, PROPERTY_TYPE_INTEGER,
+                                  PropertyValue(0),
+                                  "Lynxi device id (0 or 1)");
+    device_def.min_value = Optional<PropertyValue>(PropertyValue(0));
+    device_def.max_value = Optional<PropertyValue>(PropertyValue(1));
+    definitions.emplace_back(device_def);
+
+    // draw detections
+    PropertyDefinition draw_def(DRAW_DETECTIONS_KEY, PROPERTY_TYPE_BOOLEAN,
+                                PropertyValue(true),
+                                "Draw detection bounding boxes");
+    definitions.emplace_back(draw_def);
+
     return definitions;
 }
 
@@ -512,6 +569,16 @@ bool YolovXProcessor::SetProperty(const std::string&   name,
                 lyn_param::kYoloParam.yolo_type = lyn_param::EYoloType::yolov5;
             }
         }
+        else if (name == DEVICE_ID_KEY) {
+            uint32_t new_id = static_cast<uint32_t>(value.Get<int>());
+            if (new_id != deviceId_) {
+                deviceId_            = new_id;
+                needs_reconfiguration = true;
+            }
+        }
+        else if (name == DRAW_DETECTIONS_KEY) {
+            draw_detections_ = value.Get<bool>();
+        }
         else { return false; }
 
         // Reconfigure if needed
@@ -537,6 +604,12 @@ PropertyValue YolovXProcessor::GetProperty(const std::string& name) const {
     }
     else if (name == YOLO_TYPE_KEY) {
         return PropertyValue((int)lyn_param::kYoloParam.yolo_type);
+    }
+    else if (name == DEVICE_ID_KEY) {
+        return PropertyValue(static_cast<int>(deviceId_));
+    }
+    else if (name == DRAW_DETECTIONS_KEY) {
+        return PropertyValue(draw_detections_);
     }
 
     return PropertyValue(std::string(""));

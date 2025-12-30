@@ -50,7 +50,7 @@ endif
 # MPS 编译选项
 if  project_config.has('MPS_SUPPORT') and project_config.get('MPS_SUPPORT') and \
     project_config.has('HAVE_OPENCV') and project_config.get('HAVE_OPENCV') and \
-    project_config.has('HAVE_EIGEN')  and project_config.has('HAVE_EIGEN')  
+    project_config.has('HAVE_EIGEN')  and project_config.get('HAVE_EIGEN')  
     processor_sources += files([
         'yolov8_mps_processor.cpp',
         'deepsort_mps_processor.cpp',
