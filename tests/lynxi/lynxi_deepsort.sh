@@ -1,207 +1,145 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Copyright (C) 2025 MSF Project
 # DeepSort Multi-Object Tracking Test Script
 
 set -e  # Exit on any error
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Function to print colored output
-print_status() {
-    echo -e "${BLUE}[INFO]${NC} $1"
-}
+log_info()    { echo -e "${BLUE}[INFO]${NC} $1"; }
+log_ok()      { echo -e "${GREEN}[OK]${NC} $1"; }
+log_warn()    { echo -e "${YELLOW}[WARN]${NC} $1"; }
+log_error()   { echo -e "${RED}[ERROR]${NC} $1"; }
 
-print_success() {
-    echo -e "${GREEN}[SUCCESS]${NC} $1"
-}
-
-print_warning() {
-    echo -e "${YELLOW}[WARNING]${NC} $1"
-}
-
-print_error() {
-    echo -e "${RED}[ERROR]${NC} $1"
-}
-
-# Get the project root directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-print_status "Project root: $PROJECT_ROOT"
+log_info "Project root: $PROJECT_ROOT"
 
-# Get platform
-#-------- 1. Determine OS --------
+# Platform detection
 case "$(uname -s)" in
-    Linux*)     OS=linux ;;
-    Darwin*)    OS=darwin ;;
-    *)          echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
+    Linux*)  OS=linux ;;
+    Darwin*) OS=darwin ;;
+    *) log_error "Unsupported OS: $(uname -s)"; exit 1 ;;
 esac
 
-#-------- 2. Determine CPU architecture --------
 case "$(uname -m)" in
-    x86_64|amd64)   ARCH=x86_64 ;;
-    aarch64|arm64)  ARCH=aarch64  ;;
-    *)              echo "Unsupported arch: $(uname -m)" >&2; exit 1 ;;
+    x86_64|amd64)  ARCH=x86_64 ;;
+    aarch64|arm64) ARCH=aarch64 ;;
+    *) log_error "Unsupported arch: $(uname -m)"; exit 1 ;;
 esac
 
-#-------- 3. Combine to PLATFORM --------
 PLATFORM="${OS}-${ARCH}"
+INSTALL_DIR="$PROJECT_ROOT/MSF_PLUGINS/$PLATFORM"
 export PLATFORM
 
-echo "Current platform -> $PLATFORM"
-
-# Check if build directory exists
-INSTALL_DIR="$PROJECT_ROOT/MSF_PLUGINS/$PLATFORM"
 if [ ! -d "$INSTALL_DIR" ]; then
-    print_error "Build directory not found: $INSTALL_DIR"
-    print_error "Please run 'ninja -C builddir' first"
+    log_error "Build directory not found: $INSTALL_DIR"
+    log_error "Please run 'ninja -C builddir' first"
     exit 1
 fi
 
-print_status "Environment variables set:"
-# Set up environment variables
 export GST_PLUGIN_PATH="$INSTALL_DIR:$GST_PLUGIN_PATH"
-print_status "  GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
+log_info "GST_PLUGIN_PATH: $GST_PLUGIN_PATH"
 
-export LD_LIBRARY_PATH=$INSTALL_DIR:$LD_LIBRARY_PATH
+# Elements
+DETECT_ELEM="DeepSortTracking"
 
-# ================================= Custom part
-FILTER_ELEM="DeepSortTracking"
-export GST_DEBUG="*:WARNING,$FILTER_ELEM:4"
-print_status "  GST_DEBUG: $GST_DEBUG"
+export GST_DEBUG="*:WARNING"
+log_info "GST_DEBUG: $GST_DEBUG"
 
-# Default model paths
+export GST_TRACERS="proctime;interlatency;queuelevel"
+export GST_SHARK_LOCATION=$PROJECT_ROOT/tests/lynxi/trace
+log_info "GST_TRACERS: $GST_TRACERS"
+
+# Defaults
 DEFAULT_DETECT_MODEL="$PROJECT_ROOT/data/Net_V8_ONNX"
 DEFAULT_FEATURE_MODEL="$PROJECT_ROOT/data/Net_REID"
-DEFAULT_DATA_FILE="$PROJECT_ROOT/data/13-2.mp4"
+DEFAULT_DATA_FILE="$PROJECT_ROOT/data/Hawaii_A2.dat"
+OUTPUT_FILE="raw.gray"
 
 DETECT_MODEL="$DEFAULT_DETECT_MODEL"
 FEATURE_MODEL="$DEFAULT_FEATURE_MODEL"
 DATA_FILE="$DEFAULT_DATA_FILE"
-OUTPUT_FILE="deepsort_output.mp4"
 
-# Parse command line arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
-        -m|--detect-model)
-            DETECT_MODEL="$2"
-            shift 2
-            ;;
-        -e|--feature-model)
-            FEATURE_MODEL="$2"
-            shift 2
-            ;;
-        -f|--file)
-            DATA_FILE="$2"
-            shift 2
-            ;;
-        -o|--output)
-            OUTPUT_FILE="$2"
-            shift 2
-            ;;
+        -m|--detect-model) DETECT_MODEL="$2"; shift 2 ;;
+        -f|--file)         DATA_FILE="$2"; shift 2 ;;
+        -o|--output)       OUTPUT_FILE="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 [OPTIONS]"
-            echo "Options:"
-            echo "  -m, --detect-model FILE    Specify detection model path (default: $DEFAULT_DETECT_MODEL)"
-            echo "  -e, --feature-model FILE   Specify feature extraction model path (default: $DEFAULT_FEATURE_MODEL)"
-            echo "  -f, --file FILE            Specify input video file (default: $DEFAULT_DATA_FILE)"
-            echo "  -o, --output FILE          Specify output video file (default: deepsort_output.mp4)"
-            echo "  -h, --help                 Show this help message"
+            echo "Usage: $0 [options]"
+            echo "  -m, --detect-model FILE   YOLOv8 torchscript path (default: $DEFAULT_DETECT_MODEL)"
+            echo "  -f, --file FILE           Input video (default: $DEFAULT_DATA_FILE)"
+            echo "  -o, --output FILE         Output mp4 (default: deepsort_output.mp4)"
             exit 0
             ;;
         *)
-            print_error "Unknown option: $1"
-            print_error "Use -h or --help for usage information"
+            log_error "Unknown option: $1"
             exit 1
             ;;
     esac
 done
 
-# Check if data file exists
-if [ ! -f "$DATA_FILE" ]; then
-    print_error "Input video file not found: $DATA_FILE"
-    print_error "Please ensure the video file exists"
-    exit 1
-fi
+[ -f "$DATA_FILE" ] || { log_error "Input video not found: $DATA_FILE"; exit 1; }
+[ -d "$DETECT_MODEL" ] || { log_error "Detect model not found: $DETECT_MODEL"; exit 1; }
+[ -d "$FEATURE_MODEL" ] || { log_error "FEATURE_MODEL model not found: $FEATURE_MODEL"; exit 1; }
 
-print_status "Using input video: $DATA_FILE"
-print_status "Using detection model: $DETECT_MODEL"
-print_status "Using feature model: $FEATURE_MODEL"
-print_status "Output will be saved to: $OUTPUT_FILE"
+log_info "Input video: $DATA_FILE"
+log_info "Detect model: $DETECT_MODEL"
+log_info "FEATURE_MODEL model: $FEATURE_MODEL"
+log_info "Output: $OUTPUT_FILE"
 
-###########################################################
-# Test function: mp4 → DeepSort tracking → mp4
-###########################################################
-test_deepsort_tracking() {
-    local pipeline="filesrc location=${DATA_FILE} \
-        ! qtdemux name=demux \
-        demux.video_0 ! queue ! decodebin ! videoconvert \
-        ! $FILTER_ELEM detect-model-path=${DETECT_MODEL} \
+check_elements() {
+    for elem in qtdemux decodebin videoconvert x264enc qtmux filesrc filesink; do
+        gst-inspect-1.0 "$elem" >/dev/null 2>&1 || { log_error "Missing element: $elem"; exit 1; }
+    done
+    for elem in "$DETECT_ELEM"; do
+        gst-inspect-1.0 "$elem" >/dev/null 2>&1 || { log_error "Custom element not found: $elem"; exit 1; }
+    done
+    log_ok "All required elements found."
+}
+
+run_pipeline() {
+    local pipeline="CDG00Src location=${DATA_FILE} \
+        image-height=4096 stride-lines=128 fps=30 do-timestamp=true \
+        ! videoconvert \
+        ! ${DETECT_ELEM} detect-model-path=${DETECT_MODEL} \
                        feature-model-path=${FEATURE_MODEL} \
+                       process-mode=cutter\
                        confidence-threshold=0.5 \
-                       nms-threshold=0.45 \
-                       max-cosine-distance=0.2 \
-                       nn-budget=100 \
-                       max-age=30 \
+                       nms-threshold=0.3 \
+                       max-cosine-distance=0.3 \
+                       nn-budget=50 \
+                       max-age=50 \
                        draw-tracks=true \
-        ! videoconvert ! x264enc ! qtmux ! filesink location=${OUTPUT_FILE}"
+        ! videoscale ! video/x-raw,format=GRAY8,width=1024,height=1024,framerate=30/1 \
+        ! videoconvert \
+        ! filesink location=raw.gray"
 
-    print_status "Launching pipeline >>>"
-    print_status "$pipeline"
-
-    # Run pipeline
+    log_info "Launching pipeline:"
+    log_info "$pipeline"
     if gst-launch-1.0 -e $pipeline; then
         if [[ -s "$OUTPUT_FILE" ]]; then
-            print_success "Tracking output created: $OUTPUT_FILE"
-            print_success "You can now view the tracked video with tracking IDs"
+            log_ok "Tracking output created: $OUTPUT_FILE"
         else
-            print_error "Pipeline ended but output file missing/empty!"
+            log_error "Pipeline ended but output file missing/empty!"
             return 1
         fi
     else
-        print_error "gst-launch failed!"
+        log_error "gst-launch failed!"
         return 1
     fi
 }
 
-###########################################################
-# main entry
-###########################################################
 main() {
-    print_status "====  MSF DeepSort Multi-Object Tracking Test  ===="
-
-    # Simple check for toolchain
-    for tool in gst-launch-1.0 gst-inspect-1.0; do
-        command -v $tool >/dev/null 2>&1 || {
-            print_error "$tool not found in PATH"
-            exit 1
-        }
-    done
-
-    # Check if required elements are registered
-    for elem in qtdemux decodebin videoconvert x264enc qtmux filesrc filesink; do
-        if ! gst-inspect-1.0 "$elem" &>/dev/null; then
-            print_error "Missing required element: $elem"
-            exit 1
-        fi
-    done
-
-    # Check if custom element exists
-    if ! gst-inspect-1.0 "$FILTER_ELEM" &>/dev/null; then
-        print_error "Custom filter '$FILTER_ELEM' not found"
-        print_error "Please ensure the plugin is built and installed correctly"
-        exit 1
-    else
-        print_success "Found DeepSort tracking element: $FILTER_ELEM"
-    fi
-
-    # Execute test
-    test_deepsort_tracking
-    print_status "====  Test finished  ===="
+    log_info "==== Meta-based DeepSort test (MPS) ===="
+    check_elements
+    run_pipeline
+    log_info "==== Test finished ===="
 }
 
 main "$@"
