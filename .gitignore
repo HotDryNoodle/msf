@@ -28,6 +28,7 @@ meson.lock
 
 # 编译器和IDE生成的文件
 .vscode/
+.VSCodeCounter/
 .cursor/
 *.swp
 *.swo

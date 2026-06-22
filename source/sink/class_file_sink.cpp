@@ -7,14 +7,15 @@
 #include <gst/video/video.h>
 
 #include <algorithm>
-#include <filesystem>
+
+#include <experimental/filesystem>
 #include <opencv2/opencv.hpp>
 
 #include "meta/meta_classification.hpp"
 #include "meta/meta_factory.hpp"
 #include "meta/meta_image_dir.hpp"
 
-namespace fs = std::filesystem;
+namespace fs = std::experimental::filesystem;
 
 GST_DEBUG_CATEGORY_STATIC(class_file_sink_debug);
 #define GST_CAT_DEFAULT class_file_sink_debug
