@@ -38,6 +38,7 @@ public:
             const DETECTIONS& detections,
             const std::vector<int>& track_indices,
             const std::vector<int>& detection_indices,
+            float mc_lambda = 0.98f,
             float gated_cost = INFTY_COST,
             bool only_position = false);
 };

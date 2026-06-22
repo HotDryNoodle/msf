@@ -5,6 +5,10 @@
 #include "kalmanfilter.h"
 #include "model.h"
 
+namespace cv {
+class Mat;
+}
+
 class Track
 {
     /*"""
@@ -56,7 +60,7 @@ class Track
 
 public:
     Track(KAL_MEAN& mean, KAL_COVA& covariance, int track_id, int label_index,
-          int n_init, int max_age, const FEATURE& feature);
+          int n_init, int max_age, const FEATURE& feature, float ema_alpha = 0.9f);
     void predit(KalmanFilter *kf);
     void update(KalmanFilter * const kf, const DETECTION_ROW &detection);
     void mark_missed();
@@ -64,6 +68,8 @@ public:
     bool is_deleted();
     bool is_tentative();
     DETECTBOX to_tlwh();
+    // Camera motion compensation (ECC/CMC): apply warp to current state mean[:4] (xyah)
+    void camera_update(const cv::Mat& warp_matrix);
     int time_since_update;
     int track_id;
     int class_label;
@@ -78,6 +84,7 @@ public:
     TrackState state;
 private:
     void featuresAppendOne(const FEATURE& f);
+    float ema_alpha_;  // EMA smoothing coefficient for feature update
 };
 
 #endif // TRACK_H

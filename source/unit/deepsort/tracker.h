@@ -8,6 +8,9 @@
 #include "model.h"
 
 class NearNeighborDisMetric;
+namespace cv {
+class Mat;
+}
 
 class tracker
 {
@@ -16,6 +19,8 @@ public:
     float max_iou_distance;
     int max_age;
     int n_init;
+    float ema_alpha;
+    float mc_lambda;
 
     KalmanFilter* kf;
 
@@ -25,7 +30,9 @@ public:
     tracker(/*NearNeighborDisMetric* metric,*/
     		float max_cosine_distance, int nn_budget,
             float max_iou_distance = 0.7,
-            int max_age = 30, int n_init=3);
+            int max_age = 30, int n_init=3, float ema_alpha = 0.9f, float mc_lambda = 0.98f);
+    // Camera motion compensation (ECC/CMC): apply warp to all active tracks before predict()
+    void camera_update(const cv::Mat& warp_matrix);
     void predict();
     void update(const DETECTIONS& detections);
     typedef DYNAMICM (tracker::* GATED_METRIC_FUNC)(

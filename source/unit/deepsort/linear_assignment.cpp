@@ -143,7 +143,7 @@ linear_assignment::min_cost_matching(tracker* distance_metric,
 DYNAMICM
 linear_assignment::gate_cost_matrix(KalmanFilter* kf, DYNAMICM& cost_matrix,
 	std::vector<Track>& tracks, const DETECTIONS& detections, const std::vector<int>& track_indices,
-	const std::vector<int>& detection_indices, float gated_cost, bool only_position)
+	const std::vector<int>& detection_indices, float mc_lambda, float gated_cost, bool only_position)
 {
 	int gating_dim = (only_position == true ? 2 : 4);
 	double gating_threshold = KalmanFilter::chi2inv95[gating_dim];
@@ -152,14 +152,29 @@ linear_assignment::gate_cost_matrix(KalmanFilter* kf, DYNAMICM& cost_matrix,
 		DETECTION_ROW t = detections[i];
 		measurements.push_back(t.to_xyah());
 	}
+	int gated_count = 0;
+	int mixed_count = 0;
 	for (size_t i = 0; i < track_indices.size(); i++) {
 		Track& track = tracks[track_indices[i]];
 		Eigen::Matrix<float, 1, -1> gating_distance
 			= kf->gating_distance(track.mean, track.covariance, measurements, only_position);
 		for (int j = 0; j < gating_distance.cols(); j++) {
-			if (gating_distance(0, j) > gating_threshold)
+			if (gating_distance(0, j) > gating_threshold) {
 				cost_matrix(i, j) = gated_cost;
+				gated_count++;
+			} else {
+				// Mix feature distance and gating distance (mc_lambda strategy)
+				// cost_matrix = mc_lambda * feature_cost + (1 - mc_lambda) * gating_distance
+				float feature_cost = cost_matrix(i, j);
+				float final_cost = mc_lambda * feature_cost + (1.0f - mc_lambda) * gating_distance(0, j);
+				cost_matrix(i, j) = final_cost;
+				mixed_count++;
+			}
 		}
+	}
+	if (track_indices.size() > 0 && detection_indices.size() > 0) {
+		printf("[DEBUG] Gating: gating_threshold=%.3f, gated=%d, mixed=%d\n",
+		       gating_threshold, gated_count, mixed_count);
 	}
 	return cost_matrix;
 }

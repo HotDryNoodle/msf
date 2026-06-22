@@ -14,8 +14,11 @@ KalmanFilter::KalmanFilter()
 	}
 	_update_mat = Eigen::MatrixXf::Identity(4, 8);
 
-	this->_std_weight_position = 1. / 20;
-	this->_std_weight_velocity = 1. / 160;
+	// Increased process noise for fast-moving scenarios
+	// Original: 1./20 and 1./160
+	// Increased to adapt to rapid camera movement
+	this->_std_weight_position = 1. / 15;  // Increased from 1./20
+	this->_std_weight_velocity = 1. / 120;  // Increased from 1./160
 }
 
 KAL_DATA KalmanFilter::initiate(const DETECTBOX& measurement)
@@ -48,15 +51,30 @@ KAL_DATA KalmanFilter::initiate(const DETECTBOX& measurement)
 	return std::make_pair(mean, var);
 }
 
-void KalmanFilter::predict(KAL_MEAN& mean, KAL_COVA& covariance)
+void KalmanFilter::predict(KAL_MEAN& mean, KAL_COVA& covariance, int time_since_update)
 {
 	// revise the data;
+	// Dynamically adjust process noise based on time_since_update
+	// Longer time without update -> larger uncertainty
+	float position_scale = 1.0f;
+	float velocity_scale = 1.0f;
+	if (time_since_update > 0) {
+		// Increase uncertainty for tracks that haven't been updated recently
+		// Each frame without update increases uncertainty by 10% for position, 5% for velocity
+		position_scale = 1.0f + time_since_update * 0.1f;
+		velocity_scale = 1.0f + time_since_update * 0.05f;
+	}
+	
 	DETECTBOX std_pos;
-	std_pos << _std_weight_position * mean(3), _std_weight_position * mean(3), 1e-2,
-		_std_weight_position * mean(3);
+	std_pos << _std_weight_position * mean(3) * position_scale,
+	          _std_weight_position * mean(3) * position_scale,
+	          1e-2,
+	          _std_weight_position * mean(3) * position_scale;
 	DETECTBOX std_vel;
-	std_vel << _std_weight_velocity * mean(3), _std_weight_velocity * mean(3), 1e-5,
-		_std_weight_velocity * mean(3);
+	std_vel << _std_weight_velocity * mean(3) * velocity_scale,
+	           _std_weight_velocity * mean(3) * velocity_scale,
+	           1e-5,
+	           _std_weight_velocity * mean(3) * velocity_scale;
 	KAL_MEAN tmp;
 	tmp.block<1, 4>(0, 0) = std_pos;
 	tmp.block<1, 4>(0, 4) = std_vel;
@@ -70,11 +88,21 @@ void KalmanFilter::predict(KAL_MEAN& mean, KAL_COVA& covariance)
 	covariance = covariance1;
 }
 
-KAL_HDATA KalmanFilter::project(const KAL_MEAN& mean, const KAL_COVA& covariance)
+KAL_HDATA KalmanFilter::project(const KAL_MEAN& mean, const KAL_COVA& covariance, float confidence)
 {
 	DETECTBOX std;
 	std << _std_weight_position * mean(3), _std_weight_position * mean(3), 1e-1,
 		_std_weight_position * mean(3);
+	
+	// NSA Kalman algorithm from GIAOTracker:
+	// Rk = (1 - ck) * Rk
+	// where Rk is the preset constant measurement noise covariance
+	// and ck is the detection confidence score at state k
+	// High confidence -> lower measurement noise -> more trust in detection
+	if (confidence > 0.0f && confidence < 1.0f) {
+		std = std * (1.0f - confidence);
+	}
+	
 	KAL_HMEAN mean1 = _update_mat * mean.transpose();
 	KAL_HCOVA covariance1 = _update_mat * covariance * (_update_mat.transpose());
 	Eigen::Matrix<float, 4, 4> diag = std.asDiagonal();
@@ -85,9 +113,9 @@ KAL_HDATA KalmanFilter::project(const KAL_MEAN& mean, const KAL_COVA& covariance
 }
 
 KAL_DATA
-KalmanFilter::update(const KAL_MEAN& mean, const KAL_COVA& covariance, const DETECTBOX& measurement)
+KalmanFilter::update(const KAL_MEAN& mean, const KAL_COVA& covariance, const DETECTBOX& measurement, float confidence)
 {
-	KAL_HDATA pa = project(mean, covariance);
+	KAL_HDATA pa = project(mean, covariance, confidence);
 	KAL_HMEAN projected_mean = pa.first;
 	KAL_HCOVA projected_cov = pa.second;
 
@@ -123,10 +151,14 @@ Eigen::Matrix<float, 1, -1> KalmanFilter::gating_distance(const KAL_MEAN& mean,
 	for (DETECTBOX box : measurements) {
 		d.row(pos++) = box - mean1;
 	}
-	Eigen::Matrix<float, -1, -1, Eigen::RowMajor> factor = covariance1.llt().matrixL();
-	Eigen::Matrix<float, -1, -1> z
-		= factor.triangularView<Eigen::Lower>().solve<Eigen::OnTheRight>(d).transpose();
-	auto zz = ((z.array()) * (z.array())).matrix();
-	auto square_maha = zz.colwise().sum();
-	return square_maha;
+	// Eigen::Matrix<float, -1, -1, Eigen::RowMajor> factor = covariance1.llt().matrixL();
+	// Eigen::Matrix<float, -1, -1> z
+	// 	= factor.triangularView<Eigen::Lower>().solve<Eigen::OnTheRight>(d).transpose();
+	// auto zz = ((z.array()) * (z.array())).matrix();
+	// auto square_maha = zz.colwise().sum();
+
+    const Eigen::Matrix<float, 4, 4, Eigen::RowMajor> factor = covariance1.llt().matrixL();
+    const Eigen::MatrixXf z = factor.triangularView<Eigen::Lower>().solve(d.transpose()); // 4 x N
+    const Eigen::RowVectorXf square_maha = z.array().square().colwise().sum(); // 1 x N
+return square_maha;
 }

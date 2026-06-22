@@ -9,11 +9,12 @@ public:
     static const double chi2inv95[10];
     KalmanFilter();
     KAL_DATA initiate(const DETECTBOX& measurement);
-    void predict(KAL_MEAN& mean, KAL_COVA& covariance);
-    KAL_HDATA project(const KAL_MEAN& mean, const KAL_COVA& covariance);
+    void predict(KAL_MEAN& mean, KAL_COVA& covariance, int time_since_update = 0);
+    KAL_HDATA project(const KAL_MEAN& mean, const KAL_COVA& covariance, float confidence = 0.0f);
     KAL_DATA update(const KAL_MEAN& mean,
                     const KAL_COVA& covariance,
-                    const DETECTBOX& measurement);
+                    const DETECTBOX& measurement,
+                    float confidence = 0.0f);
 
     Eigen::Matrix<float, 1, -1> gating_distance(
             const KAL_MEAN& mean,
