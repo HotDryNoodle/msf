@@ -4,6 +4,7 @@
 
 #include "meta_checker_sink.hpp"
 #include "class_file_sink.hpp"
+#include "detect_crop_sink.hpp"
 #include "logger/msf_logger.hpp"
 #include "logger/gst_log_bridge.hpp"
 #include <gst/gst.h>
@@ -35,6 +36,11 @@ static gboolean plugin_init(GstPlugin *plugin) {
     /* Register class file sink */
     if (!gst_element_register(plugin, "ClassFileSink", GST_RANK_NONE,
                               GST_TYPE_CLASS_FILE_SINK)) {
+        return FALSE;
+    }
+
+    if (!gst_element_register(plugin, "DetectCropSink", GST_RANK_NONE,
+                              GST_TYPE_DETECT_CROP_SINK)) {
         return FALSE;
     }
     

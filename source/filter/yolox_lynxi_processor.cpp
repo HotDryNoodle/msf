@@ -8,7 +8,7 @@
 #include <gst/video/video-format.h>
 
 #include <atomic>
-// #include <opencv2/opencv.hpp>
+#include <future>
 
 #include "environment.h"
 #include "func.h"
@@ -16,6 +16,7 @@
 #include "unit.hpp"
 #include "msf_logger.hpp"
 #include "meta/meta_detect.hpp"
+#include "meta/meta_infer_timing.hpp"
 #include "meta/meta_factory.hpp"
 
 // #define TRACE (0)
@@ -114,6 +115,16 @@ namespace msf {
 #define YOLO_TYPE_KEY "yolo-type"
 #define DEVICE_ID_KEY "device-id"
 #define DRAW_DETECTIONS_KEY "draw-detections"
+
+static void AttachInferTimingToBuffer(GstBuffer* buffer, double infer_ms,
+                                      uint64_t tile_count) {
+    MetaInferTimingImpl timing;
+    timing.infer_ms = infer_ms;
+    timing.tile_count = tile_count;
+    if (!MetaFactory::AddMetaToBuffer(buffer, timing)) {
+        GST_WARNING("Failed to add infer timing meta to buffer");
+    }
+}
 
 bool Cutter::get_next(ImageInfo& res) {
     size_t max_x = ceil(float(width_ - crop_) / float(stride_)) + 1;
@@ -217,7 +228,9 @@ void inferThread(uint32_t                        chipId,
                  Queue<shared_ptr<Image4Infer>>& qImage,
                  Queue<shared_ptr<InferRes>>&    qInferResult,
                  bool&                           preProcExit,
-                 std::mutex&                     mtxPreProcExit) try {
+                 std::mutex&                     mtxPreProcExit,
+                 std::atomic<double>&            frame_infer_ms,
+                 std::atomic<uint64_t>&          frame_tile_count) try {
     // CPUTimePoint inferStart;
     Environment::GetInstance()->setContext(chipId);
 
@@ -251,11 +264,15 @@ void inferThread(uint32_t                        chipId,
         // 从模型推理输出数据缓存池取出一块缓存，保存推理结果
         LynData modelOut = outPool.get();
 
+        CPUTimePoint predit_begin;
         model.predict(*sendStream, *recvStream, img->imgData, modelOut);
 
         // 线程退出，清理
         sendStream->wait();
         recvStream->wait();
+        CPUTimePoint t2;
+        frame_infer_ms.fetch_add(getTimeInterval(predit_begin, t2));
+        frame_tile_count.fetch_add(1);
         shared_ptr<InferRes> inferResult(
             new InferRes{inferDataPool->get(), img->imgInfo},
             [inferDataPool](InferRes* p) {
@@ -265,8 +282,6 @@ void inferThread(uint32_t                        chipId,
         modelOut.read(inferResult->inferData);
         qInferResult.put(inferResult);
         outPool.put(modelOut);
-// CPUTimePoint t2;
-// FILTER_INFO("infer time one pic::{}", getTimeInterval(predit_begin, t2));
     }
 
 } catch (Error& e) {
@@ -409,6 +424,8 @@ GstFlowReturn YolovXProcessor::ProcessFrame(GstVideoFrame& in_frame, GstVideoFra
                 GST_WARNING("Failed to add detection meta to buffer");
             }
         }
+        AttachInferTimingToBuffer(out_frame.buffer, frame_infer_ms_.load(),
+                                  frame_tile_count_.load());
 
         // Draw detection results
         if (draw_detections_) {
@@ -452,6 +469,8 @@ GstFlowReturn YolovXProcessor::ProcessFrameIp(GstVideoFrame& frame){
                 GST_WARNING("Failed to add detection meta to buffer (ip)");
             }
         }
+        AttachInferTimingToBuffer(frame.buffer, frame_infer_ms_.load(),
+                                  frame_tile_count_.load());
 
        // Draw detection results
         if (draw_detections_) {
@@ -664,6 +683,8 @@ void YolovXProcessor::Close() {
 
 void YolovXProcessor::Predict(GstVideoFrame& frame) {
     // CPUTimePoint e2eStart;
+    frame_infer_ms_.store(0.0);
+    frame_tile_count_.store(0);
     qImage_.open_queue();
     qInferResult_.open_queue();
     auto tensorInput = models_[0]->get_model_desc().input.at(0);
@@ -709,7 +730,8 @@ void YolovXProcessor::Predict(GstVideoFrame& frame) {
             async(launch::async, inferThread, deviceId_, std::ref(*models_[i]),
                   sendStreams_[i], recvStreams_[i], std::ref(qImage_),
                   std::ref(qInferResult_), std::ref(preProcExit),
-                  std::ref(mtxPreProcExit_)));
+                  std::ref(mtxPreProcExit_), std::ref(frame_infer_ms_),
+                  std::ref(frame_tile_count_)));
     }
     // using namespace std::literals;
     // std::this_thread::sleep_for(400ms);

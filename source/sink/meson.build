@@ -4,6 +4,7 @@
 sink_sources = [
   'meta_checker_sink.cpp',
   'class_file_sink.cpp',
+  'detect_crop_sink.cpp',
   'plugin_init.cpp'
 ]
 

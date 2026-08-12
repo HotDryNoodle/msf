@@ -9,6 +9,7 @@ public_sources = [
   'meta/meta_classification.cpp',
   'meta/meta_cdg00_impl.cpp',
   'meta/meta_detect.cpp',
+  'meta/meta_infer_timing.cpp',
   'meta/meta_cls_feature.cpp',
   # Logger 模块
   'logger/log_category.cpp',
@@ -32,6 +33,7 @@ public_headers = [
   'meta/meta_classification.hpp',
   'meta/meta_cdg00_impl.hpp',
   'meta/meta_detect.hpp',
+  'meta/meta_infer_timing.hpp',
   'meta/meta_cls_feature.hpp',
   # Logger 模块
   'logger/log_category.hpp',

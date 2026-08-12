@@ -16,6 +16,7 @@ Date            Name                 Description of Change
 #define __YOLOV5_INFER_H
 
 #include <stdint.h>
+#include <atomic>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -130,6 +131,9 @@ class YolovXProcessor : public IAlgorithmProcessor {
     std::string model_path_;
     bool        draw_detections_;
 
+    std::atomic<double>   frame_infer_ms_{0.0};
+    std::atomic<uint64_t> frame_tile_count_{0};
+
   public:
     // protect preProcExit flag
     std::mutex mtxPreProcExit_;
@@ -142,7 +146,6 @@ class YolovXProcessor : public IAlgorithmProcessor {
     void Close();
 
     void Predict(GstVideoFrame& frame);
-
 };
 
 }
